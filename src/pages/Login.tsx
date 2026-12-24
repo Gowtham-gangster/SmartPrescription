@@ -5,7 +5,9 @@ import { InputEnhanced } from '@/components/ui/input-enhanced';
 import { CardEnhanced } from '@/components/ui/card-enhanced';
 import { useStore } from '@/store/useStore';
 import { authService } from '@/services/api/auth-service';
-import { Pill, ArrowLeft, Mail, Lock } from 'lucide-react';
+import { isSupabaseConfigured } from '@/lib/supabase';
+import { DEMO_ACCOUNTS } from '@/lib/demo-mode';
+import { Pill, ArrowLeft, Mail, Lock, Info } from 'lucide-react';
 import { toast } from 'sonner';
 
 export const Login = () => {
@@ -161,6 +163,51 @@ export const Login = () => {
               </Link>
             </p>
           </div>
+
+          {!isSupabaseConfigured && (
+            <div className="mt-6 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3 text-left">
+              <div className="flex items-start gap-2 text-amber-200 text-xs leading-relaxed">
+                <Info size={16} className="text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-amber-300">Local Demo Mode Active</p>
+                  <p>
+                    Supabase keys are not set yet. Use a sample account below to test everything
+                    locally in your browser (data resets if site storage is cleared).
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-1 text-xs font-mono text-gray-200 bg-black/25 rounded-lg p-2.5">
+                <p>Patient: {DEMO_ACCOUNTS.patient.email} / {DEMO_ACCOUNTS.patient.password}</p>
+                <p>Caregiver: {DEMO_ACCOUNTS.caregiver.email} / {DEMO_ACCOUNTS.caregiver.password}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <ButtonEnhanced
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setEmail(DEMO_ACCOUNTS.patient.email);
+                    setPassword(DEMO_ACCOUNTS.patient.password);
+                    setErrors({});
+                  }}
+                >
+                  Fill Patient
+                </ButtonEnhanced>
+                <ButtonEnhanced
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setEmail(DEMO_ACCOUNTS.caregiver.email);
+                    setPassword(DEMO_ACCOUNTS.caregiver.password);
+                    setErrors({});
+                  }}
+                >
+                  Fill Caregiver
+                </ButtonEnhanced>
+              </div>
+            </div>
+          )}
         </CardEnhanced>
       </div>
     </div>

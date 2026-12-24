@@ -1,4 +1,5 @@
-import { requireAuthenticatedUserId, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, requireAuthenticatedUserId, supabase } from '@/lib/supabase';
+import { loadDemoDb, requireDemoUserId, saveDemoDb } from '@/lib/demo-mode';
 import type { Order } from '@/types';
 import {
   mapOrderRow,
@@ -9,6 +10,10 @@ import {
 
 export const ordersService = {
   async getAll(): Promise<{ orders: Order[] }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      return { orders: loadDemoDb().orders.filter((o) => o.userId === userId) };
+    }
     const userId = await requireAuthenticatedUserId();
     const { data, error } = await supabase
       .from('orders')
@@ -24,6 +29,12 @@ export const ordersService = {
   },
 
   async getById(id: string): Promise<{ order: Order }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const order = loadDemoDb().orders.find((o) => o.id === id && o.userId === userId);
+      if (!order) throw new Error('Order not found');
+      return { order };
+    }
     const { data, error } = await supabase
       .from('orders')
       .select('*')
@@ -43,6 +54,15 @@ export const ordersService = {
       userId?: string;
     }
   ): Promise<{ order: Order }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const now = new Date().toISOString();
+      const db = loadDemoDb();
+      const order: Order = { ...data, id: data.id || crypto.randomUUID(), userId, createdAt: now, updatedAt: now };
+      db.orders = [order, ...db.orders];
+      saveDemoDb(db);
+      return { order };
+    }
     const userId = await requireAuthenticatedUserId();
     const payload = mapOrderToInsert({ ...data, userId });
 
@@ -60,6 +80,16 @@ export const ordersService = {
   },
 
   async update(id: string, data: Partial<Order>): Promise<{ order: Order }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      const idx = db.orders.findIndex((o) => o.id === id && o.userId === userId);
+      if (idx === -1) throw new Error('Order not found');
+      const updated: Order = { ...db.orders[idx], ...data, updatedAt: new Date().toISOString() };
+      db.orders[idx] = updated;
+      saveDemoDb(db);
+      return { order: updated };
+    }
     const payload = mapOrderToUpdate(data);
     const { data: updated, error } = await supabase
       .from('orders')
@@ -76,6 +106,13 @@ export const ordersService = {
   },
 
   async delete(id: string): Promise<{ message: string }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      db.orders = db.orders.filter((o) => !(o.id === id && o.userId === userId));
+      saveDemoDb(db);
+      return { message: 'Order deleted successfully' };
+    }
     const { error } = await supabase.from('orders').delete().eq('id', id);
     if (error) {
       throw new Error(error.message);

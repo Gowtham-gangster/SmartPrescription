@@ -1,4 +1,5 @@
-import { requireAuthenticatedUserId, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, requireAuthenticatedUserId, supabase } from '@/lib/supabase';
+import { loadDemoDb, requireDemoUserId, saveDemoDb } from '@/lib/demo-mode';
 import type { DoseLog, DoseStatus } from '@/types';
 import {
   mapDoseLogRow,
@@ -17,6 +18,17 @@ export interface DoseLogFilters {
 
 export const doseLogsService = {
   async getAll(filters?: DoseLogFilters): Promise<{ doseLogs: DoseLog[] }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      let logs = loadDemoDb().doseLogs.filter((l) => l.userId === userId);
+      if (filters?.status) logs = logs.filter((l) => l.status === filters.status);
+      if (filters?.medicineId) logs = logs.filter((l) => l.medicineId === filters.medicineId);
+      if (filters?.startDate) logs = logs.filter((l) => l.scheduledTime >= filters.startDate!);
+      if (filters?.endDate) logs = logs.filter((l) => l.scheduledTime <= filters.endDate!);
+      logs.sort((a, b) => b.scheduledTime.localeCompare(a.scheduledTime));
+      if (filters?.limit) logs = logs.slice(0, filters.limit);
+      return { doseLogs: logs };
+    }
     const userId = await requireAuthenticatedUserId();
     let query = supabase
       .from('dose_logs')
@@ -49,6 +61,12 @@ export const doseLogsService = {
   },
 
   async getById(id: string): Promise<{ doseLog: DoseLog }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const log = loadDemoDb().doseLogs.find((l) => l.id === id && l.userId === userId);
+      if (!log) throw new Error('Dose log not found');
+      return { doseLog: log };
+    }
     const { data, error } = await supabase
       .from('dose_logs')
       .select('*')
@@ -68,6 +86,19 @@ export const doseLogsService = {
       userId?: string;
     }
   ): Promise<{ doseLog: DoseLog }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      const doseLog: DoseLog = {
+        ...data,
+        id: data.id || crypto.randomUUID(),
+        userId,
+        createdAt: new Date().toISOString(),
+      };
+      db.doseLogs = [doseLog, ...db.doseLogs];
+      saveDemoDb(db);
+      return { doseLog };
+    }
     const userId = await requireAuthenticatedUserId();
     const payload = mapDoseLogToInsert({ ...data, userId });
 
@@ -85,6 +116,16 @@ export const doseLogsService = {
   },
 
   async update(id: string, data: Partial<DoseLog>): Promise<{ doseLog: DoseLog }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      const idx = db.doseLogs.findIndex((l) => l.id === id && l.userId === userId);
+      if (idx === -1) throw new Error('Dose log not found');
+      const updated: DoseLog = { ...db.doseLogs[idx], ...data, updatedAt: new Date().toISOString() };
+      db.doseLogs[idx] = updated;
+      saveDemoDb(db);
+      return { doseLog: updated };
+    }
     const payload = mapDoseLogToUpdate(data);
     const { data: updated, error } = await supabase
       .from('dose_logs')
@@ -101,6 +142,13 @@ export const doseLogsService = {
   },
 
   async delete(id: string): Promise<{ message: string }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      db.doseLogs = db.doseLogs.filter((l) => !(l.id === id && l.userId === userId));
+      saveDemoDb(db);
+      return { message: 'Dose log deleted successfully' };
+    }
     const { error } = await supabase.from('dose_logs').delete().eq('id', id);
     if (error) {
       throw new Error(error.message);

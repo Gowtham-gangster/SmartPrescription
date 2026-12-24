@@ -1,4 +1,5 @@
-import { requireAuthenticatedUserId, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, requireAuthenticatedUserId, supabase } from '@/lib/supabase';
+import { loadDemoDb, requireDemoUserId, saveDemoDb } from '@/lib/demo-mode';
 import type { Prescription } from '@/types';
 import {
   mapPrescriptionRow,
@@ -78,6 +79,10 @@ export const prescriptionsService = {
   },
 
   async getAll(): Promise<{ prescriptions: Prescription[] }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      return { prescriptions: loadDemoDb().prescriptions.filter((p) => p.userId === userId) };
+    }
     const userId = await requireAuthenticatedUserId();
     const { data, error } = await supabase
       .from('prescriptions')
@@ -98,6 +103,12 @@ export const prescriptionsService = {
   },
 
   async getById(id: string): Promise<{ prescription: Prescription }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const item = loadDemoDb().prescriptions.find((p) => p.id === id && p.userId === userId);
+      if (!item) throw new Error('Prescription not found');
+      return { prescription: item };
+    }
     const { data, error } = await supabase
       .from('prescriptions')
       .select('*')
@@ -120,6 +131,23 @@ export const prescriptionsService = {
     },
     file?: File
   ): Promise<{ prescription: Prescription }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      const signedUrl = file && file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
+      const prescription: Prescription = {
+        ...data,
+        id: data.id || crypto.randomUUID(),
+        userId,
+        fileMimeType: file?.type ?? data.fileMimeType,
+        fileSizeBytes: file?.size ?? data.fileSizeBytes,
+        signedUrl,
+        createdAt: new Date().toISOString(),
+      };
+      db.prescriptions = [prescription, ...db.prescriptions];
+      saveDemoDb(db);
+      return { prescription };
+    }
     const userId = await requireAuthenticatedUserId();
     const prescriptionId = data.id || crypto.randomUUID();
 
@@ -172,6 +200,16 @@ export const prescriptionsService = {
     id: string,
     data: Partial<Prescription>
   ): Promise<{ prescription: Prescription }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      const idx = db.prescriptions.findIndex((p) => p.id === id && p.userId === userId);
+      if (idx === -1) throw new Error('Prescription not found');
+      const updated: Prescription = { ...db.prescriptions[idx], ...data, updatedAt: new Date().toISOString() };
+      db.prescriptions[idx] = updated;
+      saveDemoDb(db);
+      return { prescription: updated };
+    }
     const payload = mapPrescriptionToUpdate(data);
     const { data: updated, error } = await supabase
       .from('prescriptions')
@@ -191,6 +229,13 @@ export const prescriptionsService = {
   },
 
   async delete(id: string): Promise<{ message: string }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      db.prescriptions = db.prescriptions.filter((p) => !(p.id === id && p.userId === userId));
+      saveDemoDb(db);
+      return { message: 'Prescription deleted successfully' };
+    }
     const { data: existing } = await supabase
       .from('prescriptions')
       .select('storage_path')

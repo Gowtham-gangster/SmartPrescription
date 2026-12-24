@@ -1,4 +1,5 @@
-import { requireAuthenticatedUserId, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, requireAuthenticatedUserId, supabase } from '@/lib/supabase';
+import { loadDemoDb, requireDemoUserId, saveDemoDb } from '@/lib/demo-mode';
 import type { Notification, NotificationType } from '@/types';
 import { mapNotificationRow, type NotificationRow } from './mappers';
 
@@ -12,6 +13,15 @@ export const notificationsService = {
   async getAll(
     filters?: NotificationFilters
   ): Promise<{ notifications: Notification[] }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      let items = loadDemoDb().notifications.filter((n) => n.userId === userId);
+      if (filters?.isRead !== undefined) items = items.filter((n) => n.read === filters.isRead);
+      if (filters?.type) items = items.filter((n) => n.type === filters.type);
+      items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      if (filters?.limit) items = items.slice(0, filters.limit);
+      return { notifications: items };
+    }
     const userId = await requireAuthenticatedUserId();
     let query = supabase
       .from('notifications')
@@ -40,6 +50,12 @@ export const notificationsService = {
   },
 
   async getById(id: string): Promise<{ notification: Notification }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const item = loadDemoDb().notifications.find((n) => n.id === id && n.userId === userId);
+      if (!item) throw new Error('Notification not found');
+      return { notification: item };
+    }
     const { data, error } = await supabase
       .from('notifications')
       .select('*')
@@ -59,6 +75,20 @@ export const notificationsService = {
       userId?: string;
     }
   ): Promise<{ notification: Notification }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      const notification: Notification = {
+        ...data,
+        id: data.id || crypto.randomUUID(),
+        userId,
+        createdAt: new Date().toISOString(),
+        read: data.read ?? false,
+      };
+      db.notifications = [notification, ...db.notifications];
+      saveDemoDb(db);
+      return { notification };
+    }
     const userId = await requireAuthenticatedUserId();
     const { data: created, error } = await supabase
       .from('notifications')
@@ -81,6 +111,16 @@ export const notificationsService = {
   },
 
   async markAsRead(id: string): Promise<{ notification: Notification }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      const idx = db.notifications.findIndex((n) => n.id === id && n.userId === userId);
+      if (idx === -1) throw new Error('Notification not found');
+      const updated = { ...db.notifications[idx], read: true };
+      db.notifications[idx] = updated;
+      saveDemoDb(db);
+      return { notification: updated };
+    }
     const { data, error } = await supabase
       .from('notifications')
       .update({ is_read: true })
@@ -96,6 +136,13 @@ export const notificationsService = {
   },
 
   async markAllAsRead(): Promise<{ message: string }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      db.notifications = db.notifications.map((n) => (n.userId === userId ? { ...n, read: true } : n));
+      saveDemoDb(db);
+      return { message: 'All notifications marked as read' };
+    }
     const userId = await requireAuthenticatedUserId();
     const { error } = await supabase
       .from('notifications')
@@ -111,6 +158,13 @@ export const notificationsService = {
   },
 
   async delete(id: string): Promise<{ message: string }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      db.notifications = db.notifications.filter((n) => !(n.id === id && n.userId === userId));
+      saveDemoDb(db);
+      return { message: 'Notification deleted successfully' };
+    }
     const { error } = await supabase.from('notifications').delete().eq('id', id);
     if (error) {
       throw new Error(error.message);

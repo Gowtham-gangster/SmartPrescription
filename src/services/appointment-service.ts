@@ -1,5 +1,6 @@
 import { doctors } from '@/data/doctors';
-import { requireAuthenticatedUserId, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, requireAuthenticatedUserId, supabase } from '@/lib/supabase';
+import { loadDemoDb, requireDemoUserId, saveDemoDb } from '@/lib/demo-mode';
 import type { Appointment, AppointmentBooking, Doctor } from '@/types/appointment';
 import { mapAppointmentRow, type AppointmentRow } from './api/mappers';
 
@@ -34,6 +35,10 @@ class AppointmentService {
    * Get all appointments for the authenticated user from Supabase
    */
   async getAppointments(): Promise<Appointment[]> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      return loadDemoDb().appointments.filter((a) => a.patientId === userId);
+    }
     const userId = await requireAuthenticatedUserId();
     const { data, error } = await supabase
       .from('appointments')
@@ -74,6 +79,29 @@ class AppointmentService {
    * Book an appointment in Supabase (uses a Jitsi demo room link; no real payment or clinic booking)
    */
   async bookAppointment(booking: AppointmentBooking): Promise<Appointment> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const doctor = this.getDoctor(booking.doctorId);
+      if (!doctor) throw new Error('Doctor not found');
+      const meetingId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+      const appointment: Appointment = {
+        id: crypto.randomUUID(),
+        patientId: userId,
+        doctorId: booking.doctorId,
+        doctor,
+        scheduledDate: booking.date,
+        scheduledTime: booking.time,
+        duration: 30,
+        reason: booking.reason,
+        status: 'scheduled',
+        meetingUrl: `https://meet.jit.si/smartprescription-${meetingId}`,
+        createdAt: new Date().toISOString(),
+      };
+      const db = loadDemoDb();
+      db.appointments = [appointment, ...db.appointments];
+      saveDemoDb(db);
+      return appointment;
+    }
     const userId = await requireAuthenticatedUserId();
     const doctor = this.getDoctor(booking.doctorId);
     if (!doctor) {
@@ -121,6 +149,16 @@ class AppointmentService {
     appointmentId: string,
     status: Appointment['status']
   ): Promise<Appointment> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      const idx = db.appointments.findIndex((a) => a.id === appointmentId && a.patientId === userId);
+      if (idx === -1) throw new Error('Appointment not found');
+      const updated: Appointment = { ...db.appointments[idx], status };
+      db.appointments[idx] = updated;
+      saveDemoDb(db);
+      return updated;
+    }
     const { data, error } = await supabase
       .from('appointments')
       .update({ status })
@@ -139,6 +177,10 @@ class AppointmentService {
    * Get appointment by ID
    */
   async getAppointment(appointmentId: string): Promise<Appointment | undefined> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      return loadDemoDb().appointments.find((a) => a.id === appointmentId && a.patientId === userId);
+    }
     const { data, error } = await supabase
       .from('appointments')
       .select('*')
@@ -159,6 +201,32 @@ class AppointmentService {
     doctorId: string,
     reason: string
   ): Promise<Appointment> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const doctor = this.getDoctor(doctorId);
+      if (!doctor) throw new Error('Doctor not found');
+      const meetingId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+      const now = new Date();
+      const appointment: Appointment = {
+        id: crypto.randomUUID(),
+        patientId: userId,
+        doctorId,
+        doctor,
+        scheduledDate: now.toISOString().split('T')[0],
+        scheduledTime: now.toTimeString().substring(0, 5),
+        duration: 30,
+        reason,
+        status: 'in-progress',
+        meetingUrl: `https://meet.jit.si/smartprescription-instant-${meetingId}`,
+        isInstant: true,
+        linkSentToDoctor: false,
+        createdAt: now.toISOString(),
+      };
+      const db = loadDemoDb();
+      db.appointments = [appointment, ...db.appointments];
+      saveDemoDb(db);
+      return appointment;
+    }
     const userId = await requireAuthenticatedUserId();
     const doctor = this.getDoctor(doctorId);
     if (!doctor) {
@@ -225,13 +293,22 @@ class AppointmentService {
         await navigator.clipboard.writeText(message);
       }
 
-      const { error } = await supabase
-        .from('appointments')
-        .update({ link_sent_to_doctor: true })
-        .eq('id', appointmentId);
+      if (!isSupabaseConfigured) {
+        const userId = requireDemoUserId();
+        const db = loadDemoDb();
+        db.appointments = db.appointments.map((a) =>
+          a.id === appointmentId && a.patientId === userId ? { ...a, linkSentToDoctor: true } : a
+        );
+        saveDemoDb(db);
+      } else {
+        const { error } = await supabase
+          .from('appointments')
+          .update({ link_sent_to_doctor: true })
+          .eq('id', appointmentId);
 
-      if (error) {
-        throw new Error(error.message);
+        if (error) {
+          throw new Error(error.message);
+        }
       }
 
       return {

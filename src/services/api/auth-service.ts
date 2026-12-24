@@ -1,7 +1,16 @@
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
-import { supabase } from '@/lib/supabase';
 import type { User, UserRole } from '@/types';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import {
+  generateDemoInviteCode,
+  getDemoSessionUserId,
+  loadDemoDb,
+  requireDemoUserId,
+  saveDemoDb,
+  setDemoSessionUserId,
+} from '@/lib/demo-mode';
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
   mapProfileRowToUser,
   mapUserUpdatesToProfileUpdate,
   type ProfileRow,
@@ -41,6 +50,31 @@ async function fetchProfile(userId: string): Promise<User> {
 export const authService = {
   async signup(data: SignupData): Promise<AuthResponse> {
     const role: UserRole = data.role ?? 'PATIENT';
+    if (!isSupabaseConfigured) {
+      const db = loadDemoDb();
+      const email = data.email.trim().toLowerCase();
+      if (db.accounts.some((a) => a.email.toLowerCase() === email)) {
+        throw new Error('An account with this email already exists in demo mode.');
+      }
+      const user: User = {
+        id: crypto.randomUUID(),
+        name: data.name.trim(),
+        email,
+        role,
+        elderlyMode: false,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+        caregiverInviteCode: role === 'PATIENT' ? generateDemoInviteCode() : undefined,
+        voiceRemindersEnabled: true,
+        notificationsEnabled: true,
+        notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS },
+        createdAt: new Date().toISOString(),
+      };
+      db.accounts.push({ email, password: data.password, user });
+      saveDemoDb(db);
+      setDemoSessionUserId(user.id);
+      return { user, requiresEmailConfirmation: false };
+    }
+
     const { data: authData, error } = await supabase.auth.signUp({
       email: data.email.trim(),
       password: data.password,
@@ -71,6 +105,19 @@ export const authService = {
   },
 
   async login(data: LoginData): Promise<AuthResponse> {
+    if (!isSupabaseConfigured) {
+      const db = loadDemoDb();
+      const email = data.email.trim().toLowerCase();
+      const account = db.accounts.find(
+        (a) => a.email.toLowerCase() === email && a.password === data.password
+      );
+      if (!account) {
+        throw new Error('Invalid email or password');
+      }
+      setDemoSessionUserId(account.user.id);
+      return { user: account.user };
+    }
+
     const { data: authData, error } = await supabase.auth.signInWithPassword({
       email: data.email.trim(),
       password: data.password,
@@ -89,6 +136,10 @@ export const authService = {
   },
 
   async logout(): Promise<void> {
+    if (!isSupabaseConfigured) {
+      setDemoSessionUserId(null);
+      return;
+    }
     const { error } = await supabase.auth.signOut();
     if (error) {
       throw new Error(error.message);
@@ -96,6 +147,16 @@ export const authService = {
   },
 
   async getCurrentUser(): Promise<{ user: User }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      const account = db.accounts.find((a) => a.user.id === userId);
+      if (!account) {
+        setDemoSessionUserId(null);
+        throw new Error('Demo session expired');
+      }
+      return { user: account.user };
+    }
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) {
       throw new Error(error?.message || 'Not authenticated');
@@ -105,6 +166,14 @@ export const authService = {
   },
 
   async getSession(): Promise<Session | null> {
+    if (!isSupabaseConfigured) {
+      const userId = getDemoSessionUserId();
+      if (!userId) return null;
+      const db = loadDemoDb();
+      const account = db.accounts.find((a) => a.user.id === userId);
+      if (!account) return null;
+      return { user: { id: account.user.id, email: account.user.email } } as Session;
+    }
     const { data, error } = await supabase.auth.getSession();
     if (error) {
       throw new Error(error.message);
@@ -113,6 +182,18 @@ export const authService = {
   },
 
   async updateProfile(updates: Partial<User>): Promise<{ user: User }> {
+    if (!isSupabaseConfigured) {
+      const userId = requireDemoUserId();
+      const db = loadDemoDb();
+      const idx = db.accounts.findIndex((a) => a.user.id === userId);
+      if (idx === -1) throw new Error('Demo user not found');
+      const { role: _ignoredRole, ...safeUpdates } = updates;
+      void _ignoredRole;
+      const updatedUser: User = { ...db.accounts[idx].user, ...safeUpdates };
+      db.accounts[idx] = { ...db.accounts[idx], user: updatedUser };
+      saveDemoDb(db);
+      return { user: updatedUser };
+    }
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData.user) {
       throw new Error('Not authenticated');
@@ -138,6 +219,9 @@ export const authService = {
   },
 
   async resetPassword(email: string): Promise<void> {
+    if (!isSupabaseConfigured) {
+      throw new Error('Password reset requires Supabase configuration.');
+    }
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/reset-password`,
     });
@@ -147,6 +231,9 @@ export const authService = {
   },
 
   async updatePassword(newPassword: string): Promise<void> {
+    if (!isSupabaseConfigured) {
+      throw new Error('Password update requires Supabase configuration.');
+    }
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     if (error) {
       throw new Error(error.message);
@@ -156,6 +243,15 @@ export const authService = {
   onAuthStateChange(
     callback: (event: AuthChangeEvent, session: Session | null) => void
   ) {
+    if (!isSupabaseConfigured) {
+      return {
+        data: {
+          subscription: {
+            unsubscribe: () => {},
+          },
+        },
+      };
+    }
     return supabase.auth.onAuthStateChange(callback);
   },
 };
