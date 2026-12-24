@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ButtonEnhanced } from '@/components/ui/button-enhanced';
 import { InputEnhanced } from '@/components/ui/input-enhanced';
 import { CardEnhanced } from '@/components/ui/card-enhanced';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { useStore } from '@/store/useStore';
 import { authService } from '@/services/api/auth-service';
 import { Pill, ArrowLeft, User as UserIcon, Users, Mail, Lock, Check, X } from 'lucide-react';
@@ -37,10 +38,10 @@ export const Signup = () => {
     if (/\d/.test(pwd)) score++;
     if (/[^a-zA-Z0-9]/.test(pwd)) score++;
 
-    if (score <= 1) return { score: 1, label: 'Weak', color: 'bg-red-500' };
-    if (score <= 3) return { score: 2, label: 'Fair', color: 'bg-yellow-500' };
-    if (score <= 4) return { score: 3, label: 'Good', color: 'bg-blue-500' };
-    return { score: 4, label: 'Strong', color: 'bg-green-500' };
+    if (score <= 1) return { score: 1, label: 'Weak', color: 'bg-destructive' };
+    if (score <= 3) return { score: 2, label: 'Fair', color: 'bg-warning' };
+    if (score <= 4) return { score: 3, label: 'Good', color: 'bg-primary' };
+    return { score: 4, label: 'Strong', color: 'bg-success' };
   };
 
   const passwordStrength = getPasswordStrength(password);
@@ -84,10 +85,7 @@ export const Signup = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
-
-    if (!validateForm()) {
-      return;
-    }
+    if (!validateForm()) return;
 
     setLoading(true);
     try {
@@ -108,7 +106,8 @@ export const Signup = () => {
       toast.success(`Welcome, ${response.user.name}! Your account has been created.`);
       navigate('/dashboard');
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+      const message =
+        error instanceof Error ? error.message : 'Something went wrong. Please try again.';
       console.error('Signup error:', error);
       toast.error(message);
       if (message.toLowerCase().includes('email') || message.toLowerCase().includes('already')) {
@@ -120,35 +119,40 @@ export const Signup = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background-primary flex flex-col">
-      <header className="p-4">
-        <Link to="/" className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors">
-          <ArrowLeft size={20} />
+    <div className="min-h-screen bg-background flex flex-col">
+      <header className="p-4 flex items-center justify-between">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft size={18} aria-hidden="true" />
           Back to home
         </Link>
+        <ThemeToggle compact />
       </header>
 
       <div className="flex-1 flex items-center justify-center p-4">
-        <CardEnhanced variant="glass" padding="lg" className="w-full max-w-md">
-          <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-gradient-to-r from-violet-600 to-magenta-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-glow">
-              <Pill className="text-white" size={32} />
+        <CardEnhanced variant="default" padding="lg" className="w-full max-w-md">
+          <div className="text-center mb-6">
+            <div className="w-12 h-12 bg-primary text-primary-foreground rounded-[12px] flex items-center justify-center mx-auto mb-4">
+              <Pill size={24} aria-hidden="true" />
             </div>
-            <h1 className="text-3xl font-bold text-white mb-2">Create Account</h1>
-            <p className="text-gray-400">
-              Start managing your medications today
+            <h1 className="text-2xl font-bold text-foreground mb-1">Create account</h1>
+            <p className="text-sm text-muted-foreground">
+              Start managing your medications with SmartPrescription
             </p>
           </div>
 
           {confirmationSent ? (
             <div className="text-center space-y-4 py-4">
-              <div className="w-14 h-14 rounded-full bg-green-500/20 flex items-center justify-center mx-auto">
-                <Mail className="text-green-400" size={28} />
+              <div className="w-12 h-12 rounded-2xl bg-success/15 text-success flex items-center justify-center mx-auto">
+                <Mail size={24} aria-hidden="true" />
               </div>
-              <h2 className="text-xl font-semibold text-white">Check your email</h2>
-              <p className="text-sm text-gray-400">
-                We sent a confirmation link to <span className="text-white font-medium">{email}</span>.
-                Confirm your email address, then sign in.
+              <h2 className="text-xl font-semibold text-foreground">Check your email</h2>
+              <p className="text-sm text-muted-foreground">
+                We sent a confirmation link to{' '}
+                <span className="text-foreground font-medium">{email}</span>. Confirm your email
+                address, then sign in.
               </p>
               <Link to="/login">
                 <ButtonEnhanced variant="primary" fullWidth>
@@ -157,48 +161,46 @@ export const Signup = () => {
               </Link>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
               {/* Role Selection */}
-              <div className="space-y-3">
-                <label className="block text-sm font-medium text-white">
-                  I am a... <span className="text-red-500">*</span>
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-foreground">
+                  I am a... <span className="text-destructive">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => setRole('PATIENT')}
+                    aria-pressed={role === 'PATIENT'}
                     className={cn(
-                      'p-4 rounded-xl border-2 transition-all duration-200 text-left',
+                      'p-3.5 rounded-[12px] border text-left transition-colors duration-150',
                       role === 'PATIENT'
-                        ? 'border-violet-500 bg-violet-600/10 shadow-glow'
-                        : 'border-gray-700 hover:border-violet-500/50'
+                        ? 'border-primary bg-accent'
+                        : 'border-border bg-background hover:border-primary/40'
                     )}
                   >
-                    <div className="w-10 h-10 rounded-lg bg-violet-600/20 flex items-center justify-center mb-2">
-                      <UserIcon className="text-violet-400" size={20} />
+                    <div className="w-9 h-9 rounded-[10px] bg-primary/15 text-primary flex items-center justify-center mb-2">
+                      <UserIcon size={18} aria-hidden="true" />
                     </div>
-                    <p className="font-semibold text-white">Patient</p>
-                    <p className="text-xs text-gray-400">
-                      I manage my own medications
-                    </p>
+                    <p className="font-semibold text-foreground text-sm">Patient</p>
+                    <p className="text-xs text-muted-foreground">I manage my own medications</p>
                   </button>
                   <button
                     type="button"
                     onClick={() => setRole('CAREGIVER')}
+                    aria-pressed={role === 'CAREGIVER'}
                     className={cn(
-                      'p-4 rounded-xl border-2 transition-all duration-200 text-left',
+                      'p-3.5 rounded-[12px] border text-left transition-colors duration-150',
                       role === 'CAREGIVER'
-                        ? 'border-magenta-500 bg-magenta-600/10 shadow-glow'
-                        : 'border-gray-700 hover:border-magenta-500/50'
+                        ? 'border-primary bg-accent'
+                        : 'border-border bg-background hover:border-primary/40'
                     )}
                   >
-                    <div className="w-10 h-10 rounded-lg bg-magenta-600/20 flex items-center justify-center mb-2">
-                      <Users className="text-magenta-400" size={20} />
+                    <div className="w-9 h-9 rounded-[10px] bg-primary/15 text-primary flex items-center justify-center mb-2">
+                      <Users size={18} aria-hidden="true" />
                     </div>
-                    <p className="font-semibold text-white">Caregiver</p>
-                    <p className="text-xs text-gray-400">
-                      I help others with their meds
-                    </p>
+                    <p className="font-semibold text-foreground text-sm">Caregiver</p>
+                    <p className="text-xs text-muted-foreground">I help others with their meds</p>
                   </button>
                 </div>
               </div>
@@ -212,7 +214,7 @@ export const Signup = () => {
                   if (errors.name) setErrors({ ...errors, name: undefined });
                 }}
                 placeholder="John Doe"
-                leftIcon={<UserIcon size={20} />}
+                leftIcon={<UserIcon size={18} />}
                 error={errors.name}
                 required
               />
@@ -226,7 +228,7 @@ export const Signup = () => {
                   if (errors.email) setErrors({ ...errors, email: undefined });
                 }}
                 placeholder="you@example.com"
-                leftIcon={<Mail size={20} />}
+                leftIcon={<Mail size={18} />}
                 error={errors.email}
                 required
               />
@@ -241,50 +243,61 @@ export const Signup = () => {
                     if (errors.password) setErrors({ ...errors, password: undefined });
                   }}
                   placeholder="••••••••"
-                  leftIcon={<Lock size={20} />}
+                  leftIcon={<Lock size={18} />}
                   error={errors.password}
                   helperText="At least 6 characters"
                   required
                 />
 
                 {password && (
-                  <div className="mt-3 space-y-2">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-400">Password strength:</span>
-                      <span
-                        className={cn(
-                          'font-medium',
-                          passwordStrength.score === 1 && 'text-red-500',
-                          passwordStrength.score === 2 && 'text-yellow-500',
-                          passwordStrength.score === 3 && 'text-blue-500',
-                          passwordStrength.score === 4 && 'text-green-500'
-                        )}
-                      >
-                        {passwordStrength.label}
-                      </span>
+                  <div className="mt-2.5 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">Password strength:</span>
+                      <span className="font-medium text-foreground">{passwordStrength.label}</span>
                     </div>
                     <div className="flex gap-1">
                       {[1, 2, 3, 4].map((level) => (
                         <div
                           key={level}
                           className={cn(
-                            'h-1.5 flex-1 rounded-full transition-all duration-200',
-                            level <= passwordStrength.score ? passwordStrength.color : 'bg-gray-700'
+                            'h-1.5 flex-1 rounded-full transition-colors duration-150',
+                            level <= passwordStrength.score ? passwordStrength.color : 'bg-muted'
                           )}
                         />
                       ))}
                     </div>
                     <div className="space-y-1 text-xs">
-                      <div className={cn('flex items-center gap-1', password.length >= 6 ? 'text-green-500' : 'text-gray-500')}>
-                        {password.length >= 6 ? <Check size={14} /> : <X size={14} />}
+                      <div
+                        className={cn(
+                          'flex items-center gap-1',
+                          password.length >= 6 ? 'text-success' : 'text-muted-foreground'
+                        )}
+                      >
+                        {password.length >= 6 ? <Check size={13} /> : <X size={13} />}
                         <span>At least 6 characters</span>
                       </div>
-                      <div className={cn('flex items-center gap-1', /[a-z]/.test(password) && /[A-Z]/.test(password) ? 'text-green-500' : 'text-gray-500')}>
-                        {/[a-z]/.test(password) && /[A-Z]/.test(password) ? <Check size={14} /> : <X size={14} />}
+                      <div
+                        className={cn(
+                          'flex items-center gap-1',
+                          /[a-z]/.test(password) && /[A-Z]/.test(password)
+                            ? 'text-success'
+                            : 'text-muted-foreground'
+                        )}
+                      >
+                        {/[a-z]/.test(password) && /[A-Z]/.test(password) ? (
+                          <Check size={13} />
+                        ) : (
+                          <X size={13} />
+                        )}
                         <span>Upper and lowercase letters</span>
                       </div>
-                      <div className={cn('flex items-center gap-1', /\d/.test(password) ? 'text-green-500' : 'text-gray-500')}>
-                        {/\d/.test(password) ? <Check size={14} /> : <X size={14} />}
+                      <div
+                        className={cn(
+                          'flex items-center gap-1',
+                          /\d/.test(password) ? 'text-success' : 'text-muted-foreground'
+                        )}
+                      >
+                        {/\d/.test(password) ? <Check size={13} /> : <X size={13} />}
                         <span>At least one number</span>
                       </div>
                     </div>
@@ -298,31 +311,26 @@ export const Signup = () => {
                 value={confirmPassword}
                 onChange={(e) => {
                   setConfirmPassword(e.target.value);
-                  if (errors.confirmPassword) setErrors({ ...errors, confirmPassword: undefined });
+                  if (errors.confirmPassword)
+                    setErrors({ ...errors, confirmPassword: undefined });
                 }}
                 placeholder="••••••••"
-                leftIcon={<Lock size={20} />}
+                leftIcon={<Lock size={18} />}
                 error={errors.confirmPassword}
                 helperText="Re-enter your password"
                 required
               />
 
-              <ButtonEnhanced
-                type="submit"
-                variant="primary"
-                size="lg"
-                fullWidth
-                isLoading={loading}
-              >
+              <ButtonEnhanced type="submit" variant="primary" size="lg" fullWidth isLoading={loading}>
                 {loading ? 'Creating account...' : 'Create Account'}
               </ButtonEnhanced>
             </form>
           )}
 
           <div className="mt-6 text-center">
-            <p className="text-gray-400">
+            <p className="text-sm text-muted-foreground">
               Already have an account?{' '}
-              <Link to="/login" className="text-violet-400 hover:text-violet-300 font-medium transition-colors">
+              <Link to="/login" className="text-primary hover:underline font-medium">
                 Sign in
               </Link>
             </p>

@@ -44,10 +44,10 @@ const Integrations = () => {
           </p>
         </div>
 
-        <Card className="border-amber-500/40 bg-amber-500/10">
+        <Card className="border-warning/30 bg-warning/10">
           <CardContent className="p-4 flex items-start gap-3">
-            <ShieldAlert className="text-amber-400 shrink-0 mt-0.5" size={20} />
-            <p className="text-sm text-amber-100">
+            <ShieldAlert className="text-warning shrink-0 mt-0.5" size={20} />
+            <p className="text-sm text-muted-foreground">
               No private vendor API keys are stored in the browser. None of the external provider integrations below are active in this demo deployment.
             </p>
           </CardContent>

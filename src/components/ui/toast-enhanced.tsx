@@ -32,8 +32,8 @@ export const showToast = ({ type, title, message, duration = 3000 }: ToastProps)
     (t) => (
       <div
         className={cn(
-          'glass backdrop-blur-md bg-background-secondary/90 border border-white/10',
-          'rounded-lg shadow-glow p-4 flex items-start gap-3 max-w-md',
+          'bg-card border border-border',
+          'rounded-2xl shadow-soft p-4 flex items-start gap-3 max-w-md',
           'animate-in slide-in-from-top-5 duration-200'
         )}
         role="alert"

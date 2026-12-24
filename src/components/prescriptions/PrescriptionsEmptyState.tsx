@@ -48,7 +48,7 @@ export const PrescriptionsEmptyState = () => {
       {/* Upload Tips */}
       <div className="max-w-3xl mx-auto">
         <h3 className={cn(
-          "text-center text-lg font-semibold text-white mb-6",
+          "text-center text-lg font-semibold text-foreground mb-6",
           elderlyMode && "text-xl"
         )}>
           How prescription scanning works
@@ -59,22 +59,20 @@ export const PrescriptionsEmptyState = () => {
             <div
               key={index}
               className={cn(
-                "glass backdrop-blur-md bg-background-secondary/50 border border-white/10",
-                "rounded-xl p-6 text-center transition-all duration-200",
-                "hover:scale-105 hover:shadow-glow hover:border-violet-500/30"
+                "bg-card border border-border rounded-2xl p-6 text-center transition-colors duration-150 hover:border-primary/40"
               )}
             >
-              <div className="w-12 h-12 rounded-full bg-cyan-600/20 flex items-center justify-center mx-auto mb-3 text-cyan-400">
+              <div className="w-12 h-12 rounded-2xl bg-accent flex items-center justify-center mx-auto mb-3 text-primary">
                 {tip.icon}
               </div>
               <h4 className={cn(
-                "font-semibold text-white mb-2",
+                "font-semibold text-foreground mb-2",
                 elderlyMode && "text-lg"
               )}>
                 {tip.title}
               </h4>
               <p className={cn(
-                "text-sm text-gray-400",
+                "text-sm text-muted-foreground",
                 elderlyMode && "text-base"
               )}>
                 {tip.description}

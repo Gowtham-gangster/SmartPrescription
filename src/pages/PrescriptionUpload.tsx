@@ -273,7 +273,7 @@ export const PrescriptionUpload = () => {
 
   return (
     <Layout>
-      <div className="max-w-2xl mx-auto space-y-6">
+      <div className={cn('mx-auto space-y-6', step === 'review' ? 'max-w-5xl' : 'max-w-2xl')}>
         <Button
           variant="ghost"
           onClick={() => {
@@ -439,8 +439,8 @@ export const PrescriptionUpload = () => {
                     'focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/20'
                   )}
                 >
-                  <div className="w-20 h-20 bg-gradient-to-br from-violet-600 to-magenta-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-glow">
-                    <Upload size={40} className="text-white" />
+                  <div className="w-16 h-16 bg-primary text-primary-foreground rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <Upload size={32} aria-hidden="true" />
                   </div>
                   <h3 className={cn('font-semibold text-lg mb-2', elderlyMode && 'text-xl')}>
                     Drag & Drop or Click to Upload
@@ -449,12 +449,12 @@ export const PrescriptionUpload = () => {
                     Upload a clear photo or PDF of your prescription
                   </p>
                   <div className="flex justify-center gap-6 text-sm text-muted-foreground">
-                    <span className="flex items-center gap-2 bg-background-secondary px-3 py-2 rounded-lg">
-                      <Image size={16} className="text-violet-400" /> 
+                    <span className="flex items-center gap-2 bg-muted px-3 py-2 rounded-[10px]">
+                      <Image size={16} className="text-primary" /> 
                       <span>JPG, PNG</span>
                     </span>
-                    <span className="flex items-center gap-2 bg-background-secondary px-3 py-2 rounded-lg">
-                      <FileText size={16} className="text-violet-400" /> 
+                    <span className="flex items-center gap-2 bg-muted px-3 py-2 rounded-[10px]">
+                      <FileText size={16} className="text-primary" /> 
                       <span>PDF</span>
                     </span>
                   </div>
@@ -479,7 +479,7 @@ export const PrescriptionUpload = () => {
             ) : (
               <div className="space-y-4">
                 {preview && (
-                  <div className="relative rounded-lg overflow-hidden border-2 border-violet-600/30 shadow-glow">
+                  <div className="relative rounded-2xl overflow-hidden border border-border">
                     <img
                       src={preview}
                       alt="Prescription preview"
@@ -488,10 +488,10 @@ export const PrescriptionUpload = () => {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between p-4 bg-background-secondary rounded-lg border border-gray-700">
+                <div className="flex items-center justify-between p-4 bg-muted/50 rounded-2xl border border-border">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-lg bg-violet-600/20 flex items-center justify-center">
-                      <FileText size={24} className="text-violet-400" />
+                    <div className="w-12 h-12 rounded-[10px] bg-accent flex items-center justify-center">
+                      <FileText size={24} className="text-primary" />
                     </div>
                     <div>
                       <p className={cn('font-medium', elderlyMode && 'text-lg')}>{file.name}</p>
@@ -543,145 +543,171 @@ export const PrescriptionUpload = () => {
 
         {step === 'review' && (
           <div className="space-y-4">
-            {/* Section Summaries */}
-            {sectionSummaries.length > 0 && (
-              <CardEnhanced variant="bordered" padding="md" className="border-primary/20">
-                <div className="flex items-center gap-2 mb-3">
-                  <Sparkles size={18} className="text-primary" />
-                  <h3 className={cn('font-semibold', elderlyMode && 'text-lg')}>Identified Sections</h3>
-                </div>
-                <div className="space-y-2">
-                  {sectionSummaries.map((summary, index) => (
-                    <div key={index} className="bg-muted/30 rounded-lg p-3">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className={cn('font-medium text-primary', elderlyMode && 'text-base')}>
-                          {summary.section}
-                        </span>
-                        {summary.medicationCount > 0 && (
-                          <span className="text-xs bg-success/20 text-success px-2 py-1 rounded-full">
-                            {summary.medicationCount} medication{summary.medicationCount !== 1 ? 's' : ''} found
-                          </span>
-                        )}
-                      </div>
-                      <p className={cn('text-xs text-muted-foreground', elderlyMode && 'text-sm')}>
-                        {summary.content}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Left pane: Image preview + extracted OCR text */}
+              <div className="lg:col-span-5 space-y-4">
+                {preview && (
+                  <CardEnhanced variant="default" padding="sm">
+                    <p className="text-xs font-semibold text-muted-foreground mb-2">
+                      Uploaded image
+                    </p>
+                    <img
+                      src={preview}
+                      alt="Uploaded prescription preview"
+                      className="w-full max-h-72 object-contain rounded-[10px] bg-muted"
+                    />
+                  </CardEnhanced>
+                )}
+
+                {sectionSummaries.length > 0 && (
+                  <CardEnhanced variant="default" padding="md">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Sparkles size={16} className="text-primary" aria-hidden="true" />
+                      <h3 className="font-semibold text-sm">Identified sections</h3>
+                    </div>
+                    <div className="space-y-2">
+                      {sectionSummaries.map((summary, index) => (
+                        <div key={index} className="bg-muted/50 rounded-[10px] p-3">
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="font-medium text-xs text-primary">
+                              {summary.section}
+                            </span>
+                            {summary.medicationCount > 0 && (
+                              <span className="text-[11px] bg-success/15 text-success border border-success/30 px-2 py-0.5 rounded-full">
+                                {summary.medicationCount} found
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground">{summary.content}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </CardEnhanced>
+                )}
+
+                {extractedText && (
+                  <CardEnhanced variant="default" padding="md">
+                    <div className="flex items-center gap-2 mb-2">
+                      <FileText size={16} className="text-primary" aria-hidden="true" />
+                      <h3 className="font-semibold text-sm">Extracted text</h3>
+                    </div>
+                    <div className="bg-muted/50 rounded-[10px] p-3 max-h-64 overflow-y-auto">
+                      <p className="text-xs text-muted-foreground whitespace-pre-wrap leading-relaxed">
+                        {extractedText}
                       </p>
                     </div>
-                  ))}
-                </div>
-              </CardEnhanced>
-            )}
-
-            {/* Extracted Text Preview */}
-            {extractedText && (
-              <CardEnhanced variant="bordered" padding="md" className="border-primary/20">
-                <div className="flex items-center gap-2 mb-3">
-                  <FileText size={18} className="text-primary" />
-                  <h3 className={cn('font-semibold', elderlyMode && 'text-lg')}>Full Extracted Text</h3>
-                </div>
-                <div className="bg-muted/30 rounded-lg p-3 max-h-32 overflow-y-auto">
-                  <p className={cn('text-sm text-muted-foreground whitespace-pre-wrap', elderlyMode && 'text-base')}>
-                    {extractedText}
-                  </p>
-                </div>
-              </CardEnhanced>
-            )}
-
-            <div className="flex justify-between items-center">
-              <h2 className={cn('text-lg font-semibold', elderlyMode && 'text-xl')}>Extracted Medicines</h2>
-              <ButtonEnhanced
-                variant="outline"
-                size={elderlyMode ? 'lg' : 'md'}
-                leftIcon={<Plus size={18} />}
-                onClick={() => setParsedMedicines(prev => [...prev, { name: '', strength: '', frequency: '', confirmed: true }])}
-              >
-                Add Medicine
-              </ButtonEnhanced>
-            </div>
-            
-            {parsedMedicines.map((medicine, index) => (
-              <CardEnhanced
-                key={index}
-                variant="glass"
-                padding="md"
-                className={cn(
-                  'transition-all',
-                  medicine.confirmed && 'ring-2 ring-success shadow-glow'
+                  </CardEnhanced>
                 )}
-              >
-                <div className="flex items-start gap-4">
-                  <Checkbox
-                    checked={medicine.confirmed}
-                    onCheckedChange={() => toggleMedicineConfirmed(index)}
-                    className="mt-1"
-                  />
+              </div>
 
-                  <div className="flex-1 space-y-4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-600 to-magenta-600 flex items-center justify-center shadow-glow">
-                        <Pill size={20} className="text-white" />
-                      </div>
-                      <InputEnhanced
-                        value={medicine.name}
-                        onChange={(e) => updateParsedMedicine(index, 'name', e.target.value)}
-                        placeholder="e.g., Aspirin, Metformin, Lisinopril"
-                        className={cn('font-semibold', elderlyMode && 'text-lg h-12')}
-                        label="Medicine Name"
-                        required
-                        error={!medicine.name.trim() && medicine.confirmed ? 'Name is required' : undefined}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <InputEnhanced
-                        value={medicine.strength}
-                        onChange={(e) => updateParsedMedicine(index, 'strength', e.target.value)}
-                        placeholder="e.g., 100mg, 500mg, 10mg"
-                        label="Strength/Dosage"
-                        helperText="Include unit (mg, ml, etc.)"
-                        required
-                        error={!medicine.strength.trim() && medicine.confirmed ? 'Strength is required' : undefined}
-                      />
-                      <InputEnhanced
-                        value={medicine.frequency}
-                        onChange={(e) => updateParsedMedicine(index, 'frequency', e.target.value)}
-                        placeholder="e.g., 2 times daily, Every 8 hours"
-                        label="Frequency"
-                        helperText="How often to take"
-                        required
-                        error={!medicine.frequency.trim() && medicine.confirmed ? 'Frequency is required' : undefined}
-                      />
-                    </div>
-
-                    <InputEnhanced
-                      value={medicine.instructions || ''}
-                      onChange={(e) => updateParsedMedicine(index, 'instructions', e.target.value)}
-                      placeholder="e.g., Take with food, Take on empty stomach, Avoid alcohol"
-                      label="Special Instructions (Optional)"
-                      helperText="Any special directions from your doctor"
-                    />
-                  </div>
+              {/* Right pane: Editable medicines */}
+              <div className="lg:col-span-7 space-y-4">
+                <div className="flex justify-between items-center gap-2">
+                  <h2 className="text-lg font-semibold">Extracted medicines</h2>
+                  <ButtonEnhanced
+                    variant="outline"
+                    size="sm"
+                    leftIcon={<Plus size={16} />}
+                    onClick={() =>
+                      setParsedMedicines((prev) => [
+                        ...prev,
+                        { name: '', strength: '', frequency: '', confirmed: true },
+                      ])
+                    }
+                  >
+                    Add row
+                  </ButtonEnhanced>
                 </div>
-              </CardEnhanced>
-            ))}
 
-            <div className="flex gap-3 pt-4">
+                {parsedMedicines.map((medicine, index) => (
+                  <CardEnhanced
+                    key={index}
+                    variant="default"
+                    padding="md"
+                    className={cn(medicine.confirmed && 'border-primary/40')}
+                  >
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        checked={medicine.confirmed}
+                        onCheckedChange={() => toggleMedicineConfirmed(index)}
+                        className="mt-1"
+                        aria-label={`Confirm medicine ${index + 1}`}
+                      />
+                      <div className="flex-1 space-y-3">
+                        <InputEnhanced
+                          value={medicine.name}
+                          onChange={(e) => updateParsedMedicine(index, 'name', e.target.value)}
+                          placeholder="e.g., Aspirin, Metformin"
+                          label="Medicine name"
+                          required
+                          error={
+                            !medicine.name.trim() && medicine.confirmed
+                              ? 'Name is required'
+                              : undefined
+                          }
+                        />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <InputEnhanced
+                            value={medicine.strength}
+                            onChange={(e) =>
+                              updateParsedMedicine(index, 'strength', e.target.value)
+                            }
+                            placeholder="e.g., 500mg"
+                            label="Strength"
+                            required
+                            error={
+                              !medicine.strength.trim() && medicine.confirmed
+                                ? 'Strength is required'
+                                : undefined
+                            }
+                          />
+                          <InputEnhanced
+                            value={medicine.frequency}
+                            onChange={(e) =>
+                              updateParsedMedicine(index, 'frequency', e.target.value)
+                            }
+                            placeholder="e.g., 2 times daily"
+                            label="Frequency"
+                            required
+                            error={
+                              !medicine.frequency.trim() && medicine.confirmed
+                                ? 'Frequency is required'
+                                : undefined
+                            }
+                          />
+                        </div>
+                        <InputEnhanced
+                          value={medicine.instructions || ''}
+                          onChange={(e) =>
+                            updateParsedMedicine(index, 'instructions', e.target.value)
+                          }
+                          placeholder="e.g., Take with food"
+                          label="Instructions (optional)"
+                        />
+                      </div>
+                    </div>
+                  </CardEnhanced>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <ButtonEnhanced
                 variant="outline"
-                size={elderlyMode ? 'xl' : 'lg'}
+                size="lg"
                 fullWidth
                 onClick={() => setStep('upload')}
               >
-                Scan Again
+                Scan again
               </ButtonEnhanced>
               <ButtonEnhanced
                 variant="primary"
-                size={elderlyMode ? 'xl' : 'lg'}
+                size="lg"
                 fullWidth
-                leftIcon={<Check size={20} />}
+                leftIcon={<Check size={18} />}
                 onClick={handleContinueToSchedule}
               >
-                Continue ({parsedMedicines.filter(m => m.confirmed).length} Medicine{parsedMedicines.filter(m => m.confirmed).length !== 1 ? 's' : ''})
+                Continue ({parsedMedicines.filter((m) => m.confirmed).length} selected)
               </ButtonEnhanced>
             </div>
           </div>

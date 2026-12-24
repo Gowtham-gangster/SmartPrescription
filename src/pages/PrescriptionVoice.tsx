@@ -123,7 +123,7 @@ const PrescriptionVoice = () => {
                 
                 <div className="pt-4">
                   <Button 
-                    className={cn('w-full gradient-primary gap-2 shadow-glow', elderlyMode && 'h-14 text-lg')}
+                    className={cn('w-full gap-2', elderlyMode && 'h-14 text-lg')}
                     onClick={speakPrescriptionDetails}
                     disabled={isSpeaking}
                   >

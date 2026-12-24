@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useVoiceReminder } from '@/hooks/useVoiceReminder';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { normalizeNotificationSettings } from '@/services/api/mappers';
 import type { NotificationSettings } from '@/types';
 
@@ -347,17 +348,25 @@ export const Settings = () => {
           <CardHeader>
             <CardTitle className={cn('flex items-center gap-2', elderlyMode && 'text-xl')}>
               <Eye size={20} />
-              Accessibility
+              Appearance & Accessibility
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="space-y-2">
+              <Label className="text-base">Theme</Label>
+              <p className="text-sm text-muted-foreground">
+                Choose light, dark, or match your device setting
+              </p>
+              <ThemeToggle className="max-w-xs" />
+            </div>
+            <Separator />
+            <div className="flex items-center justify-between gap-4">
               <div className="space-y-1">
                 <Label className={cn('text-base', elderlyMode && 'text-lg')}>
                   Elderly Mode
                 </Label>
                 <p className={cn('text-sm text-muted-foreground', elderlyMode && 'text-base')}>
-                  Larger text, bigger buttons, simplified interface
+                  Larger text (18px+), 56px touch targets, visible icon labels
                 </p>
               </div>
               <Switch
@@ -365,7 +374,7 @@ export const Settings = () => {
                 onCheckedChange={() => {
                   void toggleElderlyMode();
                 }}
-                className="scale-125"
+                aria-label="Toggle Elderly Mode"
               />
             </div>
           </CardContent>

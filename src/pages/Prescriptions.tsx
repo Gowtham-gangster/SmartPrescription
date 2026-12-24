@@ -54,7 +54,7 @@ export const Prescriptions = () => {
           </div>
           <Link to="/prescriptions/upload">
             <Button
-              className={cn('gradient-primary gap-2 shadow-glow', elderlyMode && 'h-14 text-lg px-6')}
+              className={cn('gap-2', elderlyMode && 'h-14 text-lg px-6')}
             >
               <Upload size={elderlyMode ? 24 : 20} />
               Upload & Scan Prescription

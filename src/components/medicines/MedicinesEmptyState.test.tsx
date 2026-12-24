@@ -52,6 +52,6 @@ describe('MedicinesEmptyState', () => {
   it('should render the section title', () => {
     renderComponent();
     
-    expect(screen.getByText('What you can do with MedReminder Pro')).toBeInTheDocument();
+    expect(screen.getByText('What you can do with SmartPrescription')).toBeInTheDocument();
   });
 });

@@ -16,7 +16,7 @@ export const DiseaseCard = ({ disease, onClick, elderlyMode }: DiseaseCardProps)
   
   return (
     <Card 
-      className="glass hover-lift cursor-pointer transition-all duration-300 hover:shadow-glow"
+      className="bg-card border border-border hover:border-primary/50 cursor-pointer transition-colors duration-150"
       onClick={onClick}
     >
       <CardHeader className="pb-3">

@@ -228,7 +228,7 @@ export const AnalysisSummaryCard = ({
         <div className="flex flex-col sm:flex-row gap-3 pt-4">
           <Button
             onClick={onConfirm}
-            className={cn('gradient-primary flex-1 gap-2 shadow-glow', elderlyMode && 'h-14 text-lg')}
+            className={cn('bg-primary text-primary-foreground flex-1 gap-2', elderlyMode && 'h-14 text-lg')}
           >
             <CheckCircle size={elderlyMode ? 24 : 20} />
             Confirm & Save

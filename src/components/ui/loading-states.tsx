@@ -58,7 +58,7 @@ SpinnerLoader.displayName = "SpinnerLoader";
  */
 export const PageLoader: React.FC = () => (
   <div 
-    className="min-h-screen flex items-center justify-center bg-background-primary"
+    className="min-h-screen flex items-center justify-center bg-background"
     role="status"
     aria-live="polite"
     aria-label="Loading page"
@@ -114,7 +114,7 @@ ContentLoader.displayName = "ContentLoader";
  * Requirements: 13.5 - Skeleton loaders that match content structure
  */
 export const CardSkeleton: React.FC<{ className?: string }> = ({ className }) => (
-  <div className={cn("glass backdrop-blur-md bg-background-secondary/50 border border-white/10 rounded-xl p-6", className)}>
+  <div className={cn("bg-card border border-border rounded-2xl p-6", className)}>
     <div className="flex items-start gap-4">
       <SkeletonLoader className="w-12 h-12 rounded-full flex-shrink-0" />
       <div className="flex-1 space-y-3">
@@ -133,7 +133,7 @@ CardSkeleton.displayName = "CardSkeleton";
  * Requirements: 13.5 - Match medicine card structure
  */
 export const MedicineCardSkeleton: React.FC<{ className?: string }> = ({ className }) => (
-  <div className={cn("glass backdrop-blur-md bg-background-secondary/50 border border-white/10 rounded-xl p-4", className)}>
+  <div className={cn("bg-card border border-border rounded-2xl p-4", className)}>
     <div className="flex items-start gap-4">
       {/* Pill icon skeleton */}
       <SkeletonLoader className="w-14 h-14 rounded-full flex-shrink-0" />

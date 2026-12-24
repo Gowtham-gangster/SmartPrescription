@@ -46,12 +46,12 @@ const OrdersStore = () => {
           </p>
         </div>
 
-        <Card className="border-amber-500/30 bg-amber-500/10">
-          <CardContent className="p-3 flex items-start gap-2.5 text-sm text-amber-100">
-            <Info size={16} className="text-amber-400 shrink-0 mt-0.5" />
-            <p>
+        <Card className="border-warning/30 bg-warning/10">
+          <CardContent className="p-3 flex items-start gap-2.5 text-sm text-foreground">
+            <Info size={16} className="text-warning shrink-0 mt-0.5" />
+            <p className="text-muted-foreground">
               Vendor ratings, prices, delivery times, and stock below are{' '}
-              <span className="font-semibold">static sample data</span> for demonstration only.
+              <span className="font-semibold text-foreground">static sample data</span> for demonstration only.
               No payments or real pharmacy orders are processed in this app.
             </p>
           </CardContent>

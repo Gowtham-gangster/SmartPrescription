@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ButtonEnhanced } from '@/components/ui/button-enhanced';
 import { InputEnhanced } from '@/components/ui/input-enhanced';
 import { CardEnhanced } from '@/components/ui/card-enhanced';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { useStore } from '@/store/useStore';
 import { authService } from '@/services/api/auth-service';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -41,10 +42,7 @@ export const Login = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
-
-    if (!validateForm()) {
-      return;
-    }
+    if (!validateForm()) return;
 
     setLoading(true);
     try {
@@ -83,27 +81,31 @@ export const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background-primary flex flex-col">
-      <header className="p-4">
-        <Link to="/" className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors">
-          <ArrowLeft size={20} />
+    <div className="min-h-screen bg-background flex flex-col">
+      <header className="p-4 flex items-center justify-between">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft size={18} aria-hidden="true" />
           Back to home
         </Link>
+        <ThemeToggle compact />
       </header>
 
       <div className="flex-1 flex items-center justify-center p-4">
-        <CardEnhanced variant="glass" padding="lg" className="w-full max-w-md">
-          <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-gradient-to-r from-violet-600 to-magenta-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-glow">
-              <Pill className="text-white" size={32} />
+        <CardEnhanced variant="default" padding="lg" className="w-full max-w-md">
+          <div className="text-center mb-6">
+            <div className="w-12 h-12 bg-primary text-primary-foreground rounded-[12px] flex items-center justify-center mx-auto mb-4">
+              <Pill size={24} aria-hidden="true" />
             </div>
-            <h1 className="text-3xl font-bold text-white mb-2">Welcome Back</h1>
-            <p className="text-gray-400">
+            <h1 className="text-2xl font-bold text-foreground mb-1">Welcome back</h1>
+            <p className="text-sm text-muted-foreground">
               Sign in to your SmartPrescription account
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
             <InputEnhanced
               label="Email"
               type="email"
@@ -113,12 +115,12 @@ export const Login = () => {
                 if (errors.email) setErrors({ ...errors, email: undefined });
               }}
               placeholder="you@example.com"
-              leftIcon={<Mail size={20} />}
+              leftIcon={<Mail size={18} />}
               error={errors.email}
               required
             />
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <InputEnhanced
                 label="Password"
                 type="password"
@@ -128,55 +130,48 @@ export const Login = () => {
                   if (errors.password) setErrors({ ...errors, password: undefined });
                 }}
                 placeholder="••••••••"
-                leftIcon={<Lock size={20} />}
+                leftIcon={<Lock size={18} />}
                 error={errors.password}
                 required
               />
               <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={handleForgotPassword}
+                  onClick={() => void handleForgotPassword()}
                   disabled={resetLoading}
-                  className="text-xs text-violet-400 hover:text-violet-300 transition-colors disabled:opacity-50"
+                  className="text-xs text-primary hover:underline font-medium disabled:opacity-50"
                 >
                   {resetLoading ? 'Sending reset link...' : 'Forgot password?'}
                 </button>
               </div>
             </div>
 
-            <ButtonEnhanced
-              type="submit"
-              variant="primary"
-              size="lg"
-              fullWidth
-              isLoading={loading}
-            >
+            <ButtonEnhanced type="submit" variant="primary" size="lg" fullWidth isLoading={loading}>
               {loading ? 'Signing in...' : 'Sign In'}
             </ButtonEnhanced>
           </form>
 
           <div className="mt-6 text-center">
-            <p className="text-gray-400">
+            <p className="text-sm text-muted-foreground">
               Don't have an account?{' '}
-              <Link to="/signup" className="text-violet-400 hover:text-violet-300 font-medium transition-colors">
+              <Link to="/signup" className="text-primary hover:underline font-medium">
                 Sign up
               </Link>
             </p>
           </div>
 
           {!isSupabaseConfigured && (
-            <div className="mt-6 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3 text-left">
-              <div className="flex items-start gap-2 text-amber-200 text-xs leading-relaxed">
-                <Info size={16} className="text-amber-400 shrink-0 mt-0.5" />
+            <div className="mt-6 rounded-2xl border border-warning/35 bg-warning/10 p-4 space-y-3 text-left">
+              <div className="flex items-start gap-2 text-foreground text-xs leading-relaxed">
+                <Info size={16} className="text-warning shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <p className="font-semibold text-amber-300">Local Demo Mode Active</p>
-                  <p>
-                    Supabase keys are not set yet. Use a sample account below to test everything
-                    locally in your browser (data resets if site storage is cleared).
+                  <p className="font-semibold">Demo accounts</p>
+                  <p className="text-muted-foreground">
+                    Sample local accounts for trying SmartPrescription before adding Supabase keys.
                   </p>
                 </div>
               </div>
-              <div className="space-y-1 text-xs font-mono text-gray-200 bg-black/25 rounded-lg p-2.5">
+              <div className="space-y-1 text-xs font-mono text-foreground bg-background border border-border rounded-[10px] p-2.5">
                 <p>Patient: {DEMO_ACCOUNTS.patient.email} / {DEMO_ACCOUNTS.patient.password}</p>
                 <p>Caregiver: {DEMO_ACCOUNTS.caregiver.email} / {DEMO_ACCOUNTS.caregiver.password}</p>
               </div>
