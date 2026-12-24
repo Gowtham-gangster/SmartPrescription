@@ -2,113 +2,40 @@ import { describe, it, expect } from 'vitest';
 import { designSystem } from './design-system';
 
 describe('Design System Configuration', () => {
-  describe('Colors', () => {
-    it('should have primary color palette', () => {
-      expect(designSystem.colors.primary.cyan).toBe('#00f5ff');
-      expect(designSystem.colors.primary.violet).toBe('#8b5cf6');
-      expect(designSystem.colors.primary.magenta).toBe('#ec4899');
-    });
-
-    it('should have status colors', () => {
-      expect(designSystem.colors.success).toBe('#10b981');
-      expect(designSystem.colors.warning).toBe('#f59e0b');
-      expect(designSystem.colors.error).toBe('#ef4444');
-      expect(designSystem.colors.info).toBe('#3b82f6');
-    });
-
-    it('should have background colors', () => {
-      expect(designSystem.colors.background.primary).toBe('#0a0a0f');
-      expect(designSystem.colors.background.secondary).toBe('#1a1a2e');
-      expect(designSystem.colors.background.tertiary).toBe('#16213e');
-    });
-
-    it('should have text colors', () => {
-      expect(designSystem.colors.text.primary).toBe('#ffffff');
-      expect(designSystem.colors.text.secondary).toBe('#a0a0b0');
-      expect(designSystem.colors.text.tertiary).toBe('#6b7280');
-    });
+  it('defines calm teal primary colors for dark and light themes', () => {
+    expect(designSystem.colors.primary.dark).toBe('#2DD4BF');
+    expect(designSystem.colors.primary.light).toBe('#0F766E');
   });
 
-  describe('Typography', () => {
-    it('should have font families', () => {
-      expect(designSystem.typography.fontFamily.sans).toBe('Inter, system-ui, sans-serif');
-      expect(designSystem.typography.fontFamily.mono).toBe('JetBrains Mono, monospace');
-    });
+  it('defines exact dark and light surface/text tokens', () => {
+    expect(designSystem.colors.dark.background).toBe('#0B1215');
+    expect(designSystem.colors.dark.surface).toBe('#131C21');
+    expect(designSystem.colors.dark.text).toBe('#F1F5F7');
+    expect(designSystem.colors.dark.muted).toBe('#9AAAB3');
 
-    it('should have font sizes', () => {
-      expect(designSystem.typography.fontSize.xs).toBe('0.75rem');
-      expect(designSystem.typography.fontSize.base).toBe('1rem');
-      expect(designSystem.typography.fontSize['3xl']).toBe('2rem');
-    });
-
-    it('should have font weights', () => {
-      expect(designSystem.typography.fontWeight.normal).toBe(400);
-      expect(designSystem.typography.fontWeight.medium).toBe(500);
-      expect(designSystem.typography.fontWeight.semibold).toBe(600);
-      expect(designSystem.typography.fontWeight.bold).toBe(700);
-    });
-
-    it('should have line heights', () => {
-      expect(designSystem.typography.lineHeight.tight).toBe(1.25);
-      expect(designSystem.typography.lineHeight.normal).toBe(1.5);
-      expect(designSystem.typography.lineHeight.relaxed).toBe(1.75);
-    });
+    expect(designSystem.colors.light.background).toBe('#F6F9F9');
+    expect(designSystem.colors.light.surface).toBe('#FFFFFF');
+    expect(designSystem.colors.light.text).toBe('#0F1D23');
+    expect(designSystem.colors.light.muted).toBe('#53666F');
   });
 
-  describe('Spacing', () => {
-    it('should have spacing scale', () => {
-      expect(designSystem.spacing.xs).toBe('0.25rem');
-      expect(designSystem.spacing.sm).toBe('0.5rem');
-      expect(designSystem.spacing.md).toBe('1rem');
-      expect(designSystem.spacing.lg).toBe('1.5rem');
-      expect(designSystem.spacing.xl).toBe('2rem');
-      expect(designSystem.spacing['2xl']).toBe('3rem');
-      expect(designSystem.spacing['3xl']).toBe('4rem');
-    });
+  it('defines status colors', () => {
+    expect(designSystem.colors.success).toBe('#22C55E');
+    expect(designSystem.colors.warning).toBe('#F59E0B');
+    expect(designSystem.colors.error).toBe('#EF4444');
   });
 
-  describe('Border Radius', () => {
-    it('should have border radius values', () => {
-      expect(designSystem.borderRadius.sm).toBe('0.25rem');
-      expect(designSystem.borderRadius.md).toBe('0.5rem');
-      expect(designSystem.borderRadius.lg).toBe('0.75rem');
-      expect(designSystem.borderRadius.xl).toBe('1rem');
-      expect(designSystem.borderRadius.full).toBe('9999px');
-    });
+  it('defines typography, 8px spacing, and radius tokens', () => {
+    expect(designSystem.typography.fontSize.base).toBe('1rem');
+    expect(designSystem.typography.fontSize.pageTitle).toBe('1.75rem');
+    expect(designSystem.spacing.unit).toBe('8px');
+    expect(designSystem.borderRadius.control).toBe('10px');
+    expect(designSystem.borderRadius.card).toBe('16px');
   });
 
-  describe('Shadows', () => {
-    it('should have shadow values', () => {
-      expect(designSystem.shadows.sm).toBeDefined();
-      expect(designSystem.shadows.md).toBeDefined();
-      expect(designSystem.shadows.lg).toBeDefined();
-      expect(designSystem.shadows.glow).toContain('rgba(139, 92, 246, 0.5)');
-      expect(designSystem.shadows.glowCyan).toContain('rgba(0, 245, 255, 0.5)');
-      expect(designSystem.shadows.glowMagenta).toContain('rgba(236, 72, 153, 0.5)');
-    });
-  });
-
-  describe('Breakpoints', () => {
-    it('should have breakpoint values', () => {
-      expect(designSystem.breakpoints.sm).toBe('640px');
-      expect(designSystem.breakpoints.md).toBe('768px');
-      expect(designSystem.breakpoints.lg).toBe('1024px');
-      expect(designSystem.breakpoints.xl).toBe('1280px');
-      expect(designSystem.breakpoints['2xl']).toBe('1536px');
-    });
-  });
-
-  describe('Animations', () => {
-    it('should have animation durations', () => {
-      expect(designSystem.animations.duration.fast).toBe('150ms');
-      expect(designSystem.animations.duration.normal).toBe('200ms');
-      expect(designSystem.animations.duration.slow).toBe('300ms');
-    });
-
-    it('should have easing functions', () => {
-      expect(designSystem.animations.easing.easeIn).toBe('cubic-bezier(0.4, 0, 1, 1)');
-      expect(designSystem.animations.easing.easeOut).toBe('cubic-bezier(0, 0, 0.2, 1)');
-      expect(designSystem.animations.easing.easeInOut).toBe('cubic-bezier(0.4, 0, 0.2, 1)');
-    });
+  it('keeps purposeful short motion durations (150–250ms)', () => {
+    expect(designSystem.animations.duration.fast).toBe('150ms');
+    expect(designSystem.animations.duration.normal).toBe('200ms');
+    expect(designSystem.animations.duration.slow).toBe('250ms');
   });
 });

@@ -27,40 +27,39 @@ export const InputEnhanced = React.forwardRef<HTMLInputElement, InputEnhancedPro
     },
     ref
   ) => {
-    // Generate a unique ID unconditionally to satisfy Rules of Hooks
     const generatedId = React.useId();
     const inputId = id ?? generatedId;
-    
+
     return (
       <div className="w-full">
         {label && (
-          <label 
+          <label
             htmlFor={inputId}
-            className="block text-sm font-medium text-white mb-2"
+            className="block text-sm font-medium text-foreground mb-1.5"
           >
             {label}
-            {required && <span className="text-red-500 ml-1">*</span>}
+            {required && <span className="text-destructive ml-1">*</span>}
           </label>
         )}
-        
+
         <div className="relative">
           {leftIcon && (
-            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none">
               {leftIcon}
             </div>
           )}
-          
+
           <input
             ref={ref}
             id={inputId}
             required={required}
             className={cn(
-              'w-full px-4 py-3 bg-background-secondary border-2 rounded-lg',
-              'text-white placeholder-gray-500',
-              'transition-all duration-200',
-              'focus:outline-none focus:border-violet-500 focus:shadow-glow',
+              'w-full h-11 px-3.5 bg-background border rounded-[10px]',
+              'text-foreground placeholder:text-muted-foreground',
+              'transition-colors duration-150',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring',
               'disabled:opacity-50 disabled:cursor-not-allowed',
-              error ? 'border-red-500' : 'border-gray-700',
+              error ? 'border-destructive' : 'border-input',
               leftIcon && 'pl-10',
               (rightIcon || isLoading) && 'pr-10',
               className
@@ -71,29 +70,29 @@ export const InputEnhanced = React.forwardRef<HTMLInputElement, InputEnhancedPro
             }
             {...props}
           />
-          
+
           {(rightIcon || isLoading) && (
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
-              {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : rightIcon}
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none">
+              {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : rightIcon}
             </div>
           )}
         </div>
-        
+
         {error && (
-          <p 
+          <p
             id={`${inputId}-error`}
-            className="mt-1 text-sm text-red-500 flex items-center gap-1"
+            className="mt-1.5 text-sm text-destructive flex items-center gap-1.5"
             role="alert"
           >
-            <AlertCircle className="h-4 w-4" />
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             {error}
           </p>
         )}
-        
+
         {helperText && !error && (
-          <p 
+          <p
             id={`${inputId}-helper`}
-            className="mt-1 text-sm text-gray-400"
+            className="mt-1.5 text-sm text-muted-foreground"
           >
             {helperText}
           </p>

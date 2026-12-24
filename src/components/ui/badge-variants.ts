@@ -1,18 +1,18 @@
 import { cva } from "class-variance-authority";
 
 export const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 backdrop-blur-sm",
+  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
   {
     variants: {
       variant: {
-        default: "border-primary/50 bg-primary/20 text-primary shadow-glow hover:bg-primary/30 hover:shadow-neon",
-        secondary: "border-secondary/50 bg-secondary/20 text-secondary shadow-glow-secondary hover:bg-secondary/30",
-        destructive: "border-destructive/50 bg-destructive/20 text-destructive hover:bg-destructive/30",
-        outline: "border-foreground/30 text-foreground hover:bg-foreground/10",
+        default: "border-primary/30 bg-primary/15 text-primary",
+        secondary: "border-border bg-secondary text-secondary-foreground",
+        destructive: "border-destructive/30 bg-destructive/15 text-destructive",
+        outline: "border-border text-foreground",
       },
     },
     defaultVariants: {
       variant: "default",
     },
-  },
+  }
 );

@@ -27,23 +27,24 @@ export const ButtonEnhanced = React.forwardRef<HTMLButtonElement, ButtonEnhanced
     },
     ref
   ) => {
-    const baseStyles = 'relative inline-flex items-center justify-center font-medium transition-all duration-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-bg-primary disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 hover:scale-[1.02]';
-    
+    const baseStyles =
+      'inline-flex items-center justify-center gap-2 font-semibold transition-colors duration-150 rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed';
+
     const variants = {
-      primary: 'bg-gradient-to-r from-violet-600 to-magenta-600 text-white hover:shadow-glow hover:from-violet-500 hover:to-magenta-500 focus:ring-violet-500',
-      secondary: 'bg-background-secondary text-white hover:bg-background-tertiary border border-gray-700 hover:border-gray-600 focus:ring-violet-500',
-      outline: 'border-2 border-violet-600 text-violet-400 hover:bg-violet-600/10 hover:border-violet-500 focus:ring-violet-500',
-      ghost: 'text-violet-400 hover:bg-violet-600/10 hover:text-violet-300 focus:ring-violet-500',
-      danger: 'bg-red-600 text-white hover:bg-red-700 hover:shadow-glow-danger focus:ring-red-500',
+      primary: 'bg-primary text-primary-foreground hover:bg-primary/90',
+      secondary: 'bg-secondary text-secondary-foreground border border-border hover:bg-muted',
+      outline: 'border border-border bg-transparent text-foreground hover:bg-muted',
+      ghost: 'text-foreground hover:bg-muted',
+      danger: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
     };
-    
+
     const sizes = {
-      sm: 'px-3 py-1.5 text-sm h-8',
-      md: 'px-4 py-2 text-base h-10',
-      lg: 'px-6 py-3 text-lg h-12',
-      xl: 'px-8 py-4 text-xl h-14',
+      sm: 'px-3 py-1.5 text-sm h-9',
+      md: 'px-4 py-2 text-base h-11',
+      lg: 'px-5 py-2.5 text-base h-12',
+      xl: 'px-6 py-3 text-lg h-14',
     };
-    
+
     return (
       <button
         ref={ref}
@@ -57,12 +58,10 @@ export const ButtonEnhanced = React.forwardRef<HTMLButtonElement, ButtonEnhanced
         disabled={disabled || isLoading}
         {...props}
       >
-        {isLoading && (
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        )}
-        {!isLoading && leftIcon && <span className="mr-2 flex items-center">{leftIcon}</span>}
+        {isLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+        {!isLoading && leftIcon && <span className="flex items-center">{leftIcon}</span>}
         {children}
-        {!isLoading && rightIcon && <span className="ml-2 flex items-center">{rightIcon}</span>}
+        {!isLoading && rightIcon && <span className="flex items-center">{rightIcon}</span>}
       </button>
     );
   }

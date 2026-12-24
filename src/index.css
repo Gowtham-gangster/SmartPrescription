@@ -3,306 +3,164 @@
 @tailwind utilities;
 
 @layer base {
+  /* Light Theme (#F6F9F9 bg, #FFFFFF surface, #0F1D23 text, #53666F muted, #0F766E teal) */
   :root {
-    /* Futuristic Dark Theme - Neon Accents */
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
+    --background: 180 20% 97%;
+    --foreground: 198 40% 10%;
 
-    --card: 240 10% 6%;
-    --card-foreground: 0 0% 98%;
+    --card: 0 0% 100%;
+    --card-foreground: 198 40% 10%;
 
-    --popover: 240 10% 8%;
-    --popover-foreground: 0 0% 98%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 198 40% 10%;
 
-    /* Neon Cyan Primary */
-    --primary: 189 97% 55%;
-    --primary-foreground: 240 10% 3.9%;
+    --primary: 175 77% 26%;
+    --primary-foreground: 0 0% 100%;
 
-    /* Neon Violet Secondary */
-    --secondary: 270 95% 65%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary: 189 22% 93%;
+    --secondary-foreground: 198 40% 10%;
 
-    /* Neon Magenta Accent */
-    --accent: 320 90% 60%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 172 42% 92%;
+    --accent-foreground: 175 77% 22%;
 
-    --muted: 240 5% 15%;
-    --muted-foreground: 240 5% 64%;
+    --muted: 189 22% 93%;
+    --muted-foreground: 199 15% 38%;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 74% 42%;
+    --destructive-foreground: 0 0% 100%;
 
-    /* Neon Green Success */
-    --success: 142 76% 55%;
-    --success-foreground: 240 10% 3.9%;
+    --success: 142 72% 29%;
+    --success-foreground: 0 0% 100%;
 
-    /* Neon Orange Warning */
-    --warning: 38 92% 60%;
-    --warning-foreground: 240 10% 3.9%;
+    --warning: 32 95% 37%;
+    --warning-foreground: 0 0% 100%;
 
-    --border: 240 10% 15%;
-    --input: 240 10% 12%;
-    --ring: 189 97% 55%;
+    --border: 193 21% 86%;
+    --input: 193 21% 84%;
+    --ring: 175 77% 26%;
 
     --radius: 1rem;
+    --radius-control: 0.625rem;
 
-    /* Neon Pill Colors */
-    --pill-red: 0 84% 60%;
-    --pill-blue: 217 91% 60%;
-    --pill-green: 142 76% 55%;
-    --pill-yellow: 48 96% 60%;
-    --pill-purple: 270 95% 65%;
-    --pill-orange: 25 95% 60%;
-    --pill-pink: 330 81% 65%;
-    --pill-teal: 189 97% 55%;
+    /* Calm accessible pill tag colors */
+    --pill-red: 0 65% 48%;
+    --pill-blue: 214 70% 45%;
+    --pill-green: 142 62% 34%;
+    --pill-yellow: 38 82% 40%;
+    --pill-purple: 262 52% 50%;
+    --pill-orange: 24 80% 44%;
+    --pill-pink: 330 60% 46%;
+    --pill-teal: 175 77% 26%;
 
     /* Sidebar */
-    --sidebar-background: 240 10% 5%;
-    --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 189 97% 55%;
-    --sidebar-primary-foreground: 240 10% 3.9%;
-    --sidebar-accent: 240 10% 10%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 240 10% 15%;
-    --sidebar-ring: 189 97% 55%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 198 40% 10%;
+    --sidebar-primary: 175 77% 26%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 172 42% 92%;
+    --sidebar-accent-foreground: 175 77% 22%;
+    --sidebar-border: 193 21% 86%;
+    --sidebar-ring: 175 77% 26%;
   }
 
+  /* Dark Theme (#0B1215 bg, #131C21 surface, #F1F5F7 text, #9AAAB3 muted, #2DD4BF teal) */
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
+    --background: 198 31% 6%;
+    --foreground: 200 23% 96%;
 
-    --card: 240 10% 6%;
-    --card-foreground: 0 0% 98%;
+    --card: 201 27% 10%;
+    --card-foreground: 200 23% 96%;
 
-    --popover: 240 10% 8%;
-    --popover-foreground: 0 0% 98%;
+    --popover: 201 26% 12%;
+    --popover-foreground: 200 23% 96%;
 
-    --primary: 189 97% 55%;
-    --primary-foreground: 240 10% 3.9%;
+    --primary: 172 66% 50%;
+    --primary-foreground: 175 74% 9%;
 
-    --secondary: 270 95% 65%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary: 200 24% 15%;
+    --secondary-foreground: 200 23% 96%;
 
-    --accent: 320 90% 60%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 172 40% 15%;
+    --accent-foreground: 172 66% 68%;
 
-    /* Adjusted for better contrast - WCAG 2.1 AA compliant */
-    --muted: 240 5% 15%;
-    --muted-foreground: 240 5% 70%; /* Increased from 64% for better contrast */
+    --muted: 200 24% 14%;
+    --muted-foreground: 202 14% 65%;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 84% 62%;
+    --destructive-foreground: 0 0% 100%;
 
-    --success: 142 76% 55%;
-    --success-foreground: 240 10% 3.9%;
+    --success: 142 71% 45%;
+    --success-foreground: 144 61% 8%;
 
-    --warning: 38 92% 60%;
-    --warning-foreground: 240 10% 3.9%;
+    --warning: 38 92% 52%;
+    --warning-foreground: 38 92% 8%;
 
-    --border: 240 10% 15%;
-    --input: 240 10% 12%;
-    --ring: 189 97% 55%;
+    --border: 202 22% 18%;
+    --input: 202 22% 20%;
+    --ring: 172 66% 50%;
 
-    --sidebar-background: 240 10% 5%;
-    --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 189 97% 55%;
-    --sidebar-primary-foreground: 240 10% 3.9%;
-    --sidebar-accent: 240 10% 10%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 240 10% 15%;
-    --sidebar-ring: 189 97% 55%;
+    /* Pill tag colors tuned for dark surfaces */
+    --pill-red: 0 74% 58%;
+    --pill-blue: 214 82% 62%;
+    --pill-green: 142 64% 48%;
+    --pill-yellow: 45 90% 52%;
+    --pill-purple: 262 66% 68%;
+    --pill-orange: 24 88% 58%;
+    --pill-pink: 330 72% 62%;
+    --pill-teal: 172 66% 50%;
+
+    /* Sidebar */
+    --sidebar-background: 201 27% 10%;
+    --sidebar-foreground: 200 23% 96%;
+    --sidebar-primary: 172 66% 50%;
+    --sidebar-primary-foreground: 175 74% 9%;
+    --sidebar-accent: 172 40% 15%;
+    --sidebar-accent-foreground: 172 66% 68%;
+    --sidebar-border: 202 22% 18%;
+    --sidebar-ring: 172 66% 50%;
   }
 
-  /* 
-   * Elderly Mode Styles
-   * 
-   * Requirements (from 4.1, 4.2, 4.3, 4.4, 2.5):
-   * - Increase base font size from 16px to 20px (1.25rem)
-   * - Increase button heights from 40px to 56px (3.5rem)
-   * - Increase line spacing by 1.5x (line-height: 1.75)
-   * - Ensure 48px minimum touch targets (3rem)
-   * - Increase navigation icon sizes by 30%
-   * 
-   * This mode is activated by adding the 'elderly-mode' class to the root element.
-   * The toggle is available in Settings and persists via localStorage.
-   */
-  .elderly-mode {
-    --radius: 1.25rem;
-    font-size: 1.25rem; /* 20px base font size (16px * 1.25) */
-    line-height: 1.75; /* 1.5x line spacing (1.5 * 1.5 = 2.25, but 1.75 is more readable) */
-  }
-
-  /* Increase all text sizes in elderly mode */
-  .elderly-mode body {
-    font-size: 1.25rem; /* 20px */
-    line-height: 1.75;
-  }
-
-  /* Button styles in elderly mode */
-  .elderly-mode button,
-  .elderly-mode .btn,
-  .elderly-mode [role="button"] {
-    min-height: 3.5rem; /* 56px minimum button height */
-    min-width: 3rem; /* 48px minimum touch target */
-    padding: 0.875rem 1.5rem; /* Larger padding */
-    font-size: 1.125rem; /* 18px */
-  }
-
-  /* Icon buttons need minimum touch target */
-  .elderly-mode button[aria-label],
-  .elderly-mode .icon-button {
-    min-width: 3rem; /* 48px */
-    min-height: 3rem; /* 48px */
-  }
-
-  /* Input fields in elderly mode */
-  .elderly-mode input,
-  .elderly-mode textarea,
-  .elderly-mode select {
-    min-height: 3.5rem; /* 56px */
-    font-size: 1.125rem; /* 18px */
-    padding: 0.875rem 1rem;
-  }
-
-  /* Navigation icons 30% larger */
-  .elderly-mode nav svg,
-  .elderly-mode [role="navigation"] svg {
-    width: 1.625rem; /* 26px (20px * 1.3) */
-    height: 1.625rem;
-  }
-
-  /* Ensure all interactive elements meet 48px minimum */
-  .elderly-mode a,
-  .elderly-mode [role="link"],
-  .elderly-mode [role="tab"],
-  .elderly-mode [role="menuitem"] {
-    min-height: 3rem; /* 48px */
-    padding: 0.75rem 1rem;
-  }
-
-  /* Card and container padding */
-  .elderly-mode .card,
-  .elderly-mode [role="article"],
-  .elderly-mode [role="region"] {
-    padding: 1.5rem; /* Larger padding for better spacing */
-  }
-
-  /* Headings in elderly mode */
-  .elderly-mode h1 {
-    font-size: 2.5rem; /* 40px */
-    line-height: 1.5;
-  }
-
-  .elderly-mode h2 {
-    font-size: 2rem; /* 32px */
-    line-height: 1.5;
-  }
-
-  .elderly-mode h3 {
-    font-size: 1.5rem; /* 24px */
-    line-height: 1.5;
-  }
-
-  .elderly-mode h4 {
-    font-size: 1.25rem; /* 20px */
-    line-height: 1.5;
-  }
-
-  /* Labels and small text */
-  .elderly-mode label,
-  .elderly-mode .text-sm {
-    font-size: 1rem; /* 16px instead of 14px */
-  }
-
-  .elderly-mode .text-xs {
-    font-size: 0.875rem; /* 14px instead of 12px */
-  }
-
-  /* Switch and checkbox sizes */
-  .elderly-mode [role="switch"],
-  .elderly-mode [type="checkbox"],
-  .elderly-mode [type="radio"] {
-    width: 3rem; /* 48px */
-    height: 3rem; /* 48px */
-  }
-
-  /* Badge and notification sizes */
-  .elderly-mode .badge {
-    min-width: 1.5rem; /* 24px */
-    min-height: 1.5rem; /* 24px */
-    font-size: 0.875rem; /* 14px */
-  }
-}
-
-@layer base {
   * {
     @apply border-border;
   }
 
-  body {
-    @apply bg-background text-foreground antialiased;
-    font-feature-settings: "rlig" 1, "calt" 1;
-    background-image: 
-      radial-gradient(at 0% 0%, hsla(189, 97%, 55%, 0.05) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, hsla(270, 95%, 65%, 0.05) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, hsla(320, 90%, 60%, 0.05) 0px, transparent 50%),
-      radial-gradient(at 0% 100%, hsla(142, 76%, 55%, 0.05) 0px, transparent 50%);
-    background-attachment: fixed;
+  html {
+    font-size: 16px;
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 
-  /* 
-   * Heading Hierarchy - Requirement 10.1
-   * Consistent heading sizes with proper semantic HTML
-   * H1: 32px, H2: 24px, H3: 20px, H4: 18px
-   */
+  body {
+    @apply bg-background text-foreground antialiased overflow-x-hidden;
+    font-size: 1rem;
+    line-height: 1.5;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
   h1 {
-    @apply text-3xl font-bold text-white;
-    font-size: 2rem; /* 32px */
+    @apply text-foreground font-bold tracking-tight;
+    font-size: 1.75rem; /* 28px */
     line-height: 1.25;
-    margin-bottom: 1rem; /* 16px */
   }
 
   h2 {
-    @apply text-2xl font-semibold text-white;
-    font-size: 1.5rem; /* 24px */
+    @apply text-foreground font-semibold tracking-tight;
+    font-size: 1.25rem; /* 20px */
     line-height: 1.3;
-    margin-bottom: 0.75rem; /* 12px */
   }
 
   h3 {
-    @apply text-xl font-semibold text-white;
-    font-size: 1.25rem; /* 20px */
+    @apply text-foreground font-semibold;
+    font-size: 1.125rem; /* 18px */
     line-height: 1.4;
-    margin-bottom: 0.5rem; /* 8px */
   }
 
   h4 {
-    @apply text-lg font-medium text-white;
-    font-size: 1.125rem; /* 18px */
-    line-height: 1.5;
-    margin-bottom: 0.5rem; /* 8px */
-  }
-
-  h5 {
-    @apply text-base font-medium text-white;
+    @apply text-foreground font-medium;
     font-size: 1rem; /* 16px */
     line-height: 1.5;
-    margin-bottom: 0.25rem; /* 4px */
   }
 
-  h6 {
-    @apply text-sm font-medium text-white;
-    font-size: 0.875rem; /* 14px */
-    line-height: 1.5;
-    margin-bottom: 0.25rem; /* 4px */
-  }
-
-  /* 
-   * Keyboard Navigation & Focus Indicators
-   * Requirement 12.1: Clear focus indicators with neon glow
-   */
-  
-  /* Default focus styles for all interactive elements */
+  /* Clear WCAG 2.1 AA focus indicators (2px solid ring, zero neon glow) */
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
@@ -313,492 +171,72 @@
   [role="tab"]:focus-visible,
   [role="menuitem"]:focus-visible,
   [tabindex]:focus-visible {
-    outline: 2px solid hsl(var(--primary));
+    outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
-    box-shadow: 
-      0 0 0 4px hsl(var(--primary) / 0.2),
-      0 0 20px hsl(var(--primary) / 0.4);
-    transition: outline 0.2s ease, box-shadow 0.2s ease;
   }
 
-  /* Enhanced focus for buttons */
-  button:focus-visible,
-  [role="button"]:focus-visible {
-    outline: 3px solid hsl(var(--primary));
-    outline-offset: 2px;
-    box-shadow: 
-      0 0 0 6px hsl(var(--primary) / 0.15),
-      0 0 30px hsl(var(--primary) / 0.5);
-  }
-
-  /* Focus for navigation items */
-  nav a:focus-visible,
-  [role="navigation"] a:focus-visible {
-    outline: 2px solid hsl(var(--primary));
-    outline-offset: 4px;
-    box-shadow: 
-      0 0 0 6px hsl(var(--primary) / 0.2),
-      0 0 25px hsl(var(--primary) / 0.4);
-  }
-
-  /* Skip to main content link */
   .skip-to-main {
     position: absolute;
     left: -9999px;
     z-index: 999;
-    padding: 1rem 1.5rem;
+    padding: 0.75rem 1.25rem;
     background: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
     text-decoration: none;
-    border-radius: 0.5rem;
+    border-radius: var(--radius-control);
     font-weight: 600;
-    box-shadow: 0 0 30px hsl(var(--primary) / 0.6);
   }
 
   .skip-to-main:focus {
     left: 1rem;
     top: 1rem;
-    outline: 3px solid hsl(var(--secondary));
-    outline-offset: 2px;
   }
 
-  /* Remove default focus outline when using custom styles */
-  *:focus {
-    outline: none;
+  /* Elderly Mode: text >= 18px, touch targets >= 56px, generous spacing */
+  .elderly-mode {
+    font-size: 18px;
+    line-height: 1.65;
   }
 
-  /* But keep visible focus for keyboard users */
-  *:focus-visible {
-    /* Styles defined above */
+  .elderly-mode h1 {
+    font-size: 2rem; /* 32px */
   }
-}
 
-@layer utilities {
-  /* 
-   * Consistent Spacing - Requirement 10.2
-   * Section padding: 32px, Element margin: 16px
-   */
-  .section-padding {
-    padding: 2rem; /* 32px */
+  .elderly-mode h2 {
+    font-size: 1.5rem; /* 24px */
   }
 
-  .section-padding-sm {
-    padding: 1.5rem; /* 24px */
+  .elderly-mode h3 {
+    font-size: 1.25rem; /* 20px */
   }
 
-  .section-padding-lg {
-    padding: 3rem; /* 48px */
+  .elderly-mode button:not([role="switch"]):not([role="checkbox"]),
+  .elderly-mode input,
+  .elderly-mode select,
+  .elderly-mode [role="tab"] {
+    min-height: 3.5rem; /* 56px */
+    font-size: 1.125rem; /* 18px */
   }
 
-  .element-margin {
-    margin-bottom: 1rem; /* 16px */
+  .elderly-mode textarea {
+    font-size: 1.125rem;
+    padding: 0.875rem 1rem;
   }
 
-  .element-margin-sm {
-    margin-bottom: 0.5rem; /* 8px */
+  .elderly-mode nav a,
+  .elderly-mode nav button {
+    min-height: 3.5rem; /* 56px */
+    font-size: 1.125rem;
   }
 
-  .element-margin-lg {
-    margin-bottom: 1.5rem; /* 24px */
+  .elderly-mode .text-xs {
+    font-size: 0.9375rem; /* 15px */
   }
 
-  /* 
-   * Visual Emphasis - Requirement 10.3
-   * Bold text, accent colors, larger sizes for critical elements
-   */
-  .text-emphasis {
-    @apply font-bold text-white;
+  .elderly-mode .text-sm {
+    font-size: 1.0625rem; /* 17px */
   }
 
-  .text-emphasis-accent {
-    @apply font-bold;
-    color: hsl(var(--primary));
-  }
-
-  .text-emphasis-secondary {
-    @apply font-bold;
-    color: hsl(var(--secondary));
-  }
-
-  .text-emphasis-success {
-    @apply font-bold;
-    color: hsl(var(--success));
-  }
-
-  .text-emphasis-warning {
-    @apply font-bold;
-    color: hsl(var(--warning));
-  }
-
-  .text-emphasis-error {
-    @apply font-bold;
-    color: hsl(var(--destructive));
-  }
-
-  .text-critical {
-    @apply text-xl font-bold text-white;
-    text-shadow: 0 0 10px hsl(var(--primary) / 0.5);
-  }
-
-  .text-important {
-    @apply text-lg font-semibold;
-    color: hsl(var(--primary));
-  }
-
-  /* 
-   * List and Table Improvements - Requirements 10.4, 10.5
-   */
-  .list-separated > * + * {
-    border-top: 1px solid hsl(var(--border));
-    padding-top: 1rem;
-    margin-top: 1rem;
-  }
-
-  .list-spaced > * + * {
-    margin-top: 0.75rem;
-  }
-
-  .table-striped tbody tr:nth-child(odd) {
-    background-color: hsl(var(--muted) / 0.3);
-  }
-
-  .table-striped tbody tr:nth-child(even) {
-    background-color: hsl(var(--muted) / 0.1);
-  }
-
-  .table-hover tbody tr:hover {
-    background-color: hsl(var(--primary) / 0.1);
-    transition: background-color 0.2s ease;
-  }
-
-  .table-header {
-    @apply font-semibold text-white bg-muted/50;
-    padding: 0.75rem 1rem;
-    border-bottom: 2px solid hsl(var(--border));
-  }
-
-  .table-cell {
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid hsl(var(--border) / 0.5);
-  }
-
-  /* Responsive transition utilities - Requirement 8.4 */
-  .transition-layout {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .transition-grid {
-    transition: grid-template-columns 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .transition-width {
-    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .transition-height {
-    transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  /* Prevent content jumping during transitions */
-  .no-jump {
-    will-change: transform;
-    backface-visibility: hidden;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  /* Smooth viewport resizing */
-  @media (prefers-reduced-motion: no-preference) {
-    * {
-      scroll-behavior: smooth;
-    }
-  }
-
-  /* Animation utilities */
-  .animate-fade-in {
-    animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .animate-slide-up {
-    animation: slideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .animate-slide-in-right {
-    animation: slideInRight 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .animate-pulse-soft {
-    animation: pulseSoft 3s ease-in-out infinite;
-  }
-
-  .animate-pulse-glow {
-    animation: pulseGlow 2s ease-in-out infinite;
-  }
-
-  .animate-pulse-border {
-    animation: pulseBorder 2s ease-in-out infinite;
-  }
-
-  .animate-bounce-gentle {
-    animation: bounceGentle 1.5s ease-in-out infinite;
-  }
-
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
-  }
-
-  .animate-glow-pulse {
-    animation: glowPulse 2s ease-in-out infinite;
-  }
-
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-
-  @keyframes slideUp {
-    from { 
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes slideInRight {
-    from { 
-      opacity: 0;
-      transform: translateX(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
-
-  @keyframes pulseSoft {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.8; }
-  }
-
-  @keyframes pulseGlow {
-    0%, 100% { 
-      box-shadow: 0 0 20px hsl(var(--primary) / 0.3);
-    }
-    50% { 
-      box-shadow: 0 0 40px hsl(var(--primary) / 0.5);
-    }
-  }
-
-  @keyframes pulseBorder {
-    0%, 100% { 
-      opacity: 0.5;
-      box-shadow: 0 0 10px rgba(0, 245, 255, 0.3);
-    }
-    50% { 
-      opacity: 1;
-      box-shadow: 0 0 20px rgba(0, 245, 255, 0.6);
-    }
-  }
-
-  @keyframes bounceGentle {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-8px); }
-  }
-
-  @keyframes float {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-10px); }
-  }
-
-  @keyframes glowPulse {
-    0%, 100% { 
-      filter: drop-shadow(0 0 8px hsl(var(--primary) / 0.4));
-    }
-    50% { 
-      filter: drop-shadow(0 0 16px hsl(var(--primary) / 0.6));
-    }
-  }
-
-  /* Glassmorphism effect */
-  .glass {
-    @apply bg-card/40 backdrop-blur-xl border border-white/10;
-    box-shadow: 
-      0 8px 32px 0 rgba(0, 0, 0, 0.37),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
-  }
-
-  .glass-strong {
-    @apply bg-card/60 backdrop-blur-2xl border border-white/20;
-    box-shadow: 
-      0 8px 32px 0 rgba(0, 0, 0, 0.5),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
-  }
-
-  /* Neon Gradient backgrounds */
-  .gradient-primary {
-    background: linear-gradient(135deg, hsl(189 97% 55%) 0%, hsl(270 95% 65%) 100%);
-  }
-
-  .gradient-secondary {
-    background: linear-gradient(135deg, hsl(270 95% 65%) 0%, hsl(320 90% 60%) 100%);
-  }
-
-  .gradient-success {
-    background: linear-gradient(135deg, hsl(142 76% 55%) 0%, hsl(189 97% 55%) 100%);
-  }
-
-  .gradient-warning {
-    background: linear-gradient(135deg, hsl(38 92% 60%) 0%, hsl(320 90% 60%) 100%);
-  }
-
-  .gradient-accent {
-    background: linear-gradient(135deg, hsl(320 90% 60%) 0%, hsl(270 95% 65%) 100%);
-  }
-
-  /* Neon glow shadows */
-  .shadow-soft {
-    box-shadow: 
-      0 4px 16px -2px rgba(0, 0, 0, 0.3),
-      0 8px 32px -4px rgba(0, 0, 0, 0.2);
-  }
-
-  .shadow-glow {
-    box-shadow: 
-      0 0 20px hsl(var(--primary) / 0.4),
-      0 0 40px hsl(var(--primary) / 0.2),
-      0 4px 16px rgba(0, 0, 0, 0.3);
-  }
-
-  .shadow-glow-success {
-    box-shadow: 
-      0 0 20px hsl(var(--success) / 0.4),
-      0 0 40px hsl(var(--success) / 0.2),
-      0 4px 16px rgba(0, 0, 0, 0.3);
-  }
-
-  .shadow-glow-secondary {
-    box-shadow: 
-      0 0 20px hsl(var(--secondary) / 0.4),
-      0 0 40px hsl(var(--secondary) / 0.2),
-      0 4px 16px rgba(0, 0, 0, 0.3);
-  }
-
-  .shadow-glow-accent {
-    box-shadow: 
-      0 0 20px hsl(var(--accent) / 0.4),
-      0 0 40px hsl(var(--accent) / 0.2),
-      0 4px 16px rgba(0, 0, 0, 0.3);
-  }
-
-  .shadow-neon {
-    box-shadow: 
-      0 0 10px hsl(var(--primary) / 0.5),
-      0 0 20px hsl(var(--primary) / 0.3),
-      0 0 30px hsl(var(--primary) / 0.2),
-      0 0 40px hsl(var(--primary) / 0.1);
-  }
-
-  /* Hover effects */
-  .hover-glow {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .hover-glow:hover {
-    box-shadow: 
-      0 0 20px hsl(var(--primary) / 0.5),
-      0 0 40px hsl(var(--primary) / 0.3),
-      0 4px 20px rgba(0, 0, 0, 0.4);
-    transform: translateY(-2px);
-  }
-
-  .hover-lift {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .hover-lift:hover {
-    transform: translateY(-4px);
-    box-shadow: 
-      0 8px 32px rgba(0, 0, 0, 0.4),
-      0 0 20px hsl(var(--primary) / 0.2);
-  }
-
-  /* Card styles */
-  .card {
-    @apply glass rounded-2xl;
-  }
-
-  .card-neon {
-    @apply glass rounded-2xl border-primary/30;
-    box-shadow: 
-      0 0 20px hsl(var(--primary) / 0.1),
-      0 8px 32px rgba(0, 0, 0, 0.4),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
-  }
-
-  /* Text glow */
-  .text-glow {
-    text-shadow: 
-      0 0 10px hsl(var(--primary) / 0.5),
-      0 0 20px hsl(var(--primary) / 0.3);
-  }
-
-  .text-glow-accent {
-    text-shadow: 
-      0 0 10px hsl(var(--accent) / 0.5),
-      0 0 20px hsl(var(--accent) / 0.3);
-  }
-
-  /* Border glow */
-  .border-glow {
-    border: 1px solid hsl(var(--primary) / 0.3);
-    box-shadow: 
-      inset 0 0 10px hsl(var(--primary) / 0.1),
-      0 0 10px hsl(var(--primary) / 0.2);
-  }
-}
-
-/* 
- * Performance Optimizations
- * Task 15.2: Optimize performance
- */
-
-/* GPU acceleration for animations */
-@layer utilities {
-  .gpu-accelerated {
-    transform: translateZ(0);
-    will-change: transform;
-    backface-visibility: hidden;
-    perspective: 1000px;
-  }
-
-  /* Optimize animations for 60fps */
-  .optimize-animation {
-    will-change: transform, opacity;
-    transform: translateZ(0);
-  }
-
-  /* Prevent layout thrashing */
-  .contain-layout {
-    contain: layout;
-  }
-
-  .contain-paint {
-    contain: paint;
-  }
-
-  .contain-strict {
-    contain: strict;
-  }
-
-  /* Optimize images */
-  .optimize-image {
-    content-visibility: auto;
-    contain-intrinsic-size: 300px;
-  }
-
-  /* Reduce motion for users who prefer it */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -809,236 +247,76 @@
       scroll-behavior: auto !important;
     }
   }
+}
 
-  /* Optimize font rendering */
-  .optimize-text {
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 
-  /* Lazy load content below fold */
-  .lazy-content {
-    content-visibility: auto;
+  /* Flat solid surface utilities (replace old neon glassmorphism & gradients) */
+  .glass,
+  .glass-strong {
+    @apply bg-card border border-border;
   }
-}
 
-/* 
- * Browser-Specific Compatibility Fixes
- * Task 15.3: Cross-browser testing
- */
-
-/* Safari-specific fixes */
-.browser-safari .glass,
-.browser-ios .glass {
-  /* Safari requires -webkit- prefix for backdrop-filter */
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
-
-.browser-safari .glass-strong,
-.browser-ios .glass-strong {
-  -webkit-backdrop-filter: blur(24px);
-  backdrop-filter: blur(24px);
-}
-
-/* Fallback for browsers without backdrop-filter support */
-.no-backdrop-filter .glass {
-  background-color: hsl(var(--card) / 0.95);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-.no-backdrop-filter .glass-strong {
-  background-color: hsl(var(--card) / 0.98);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-/* iOS viewport height fix */
-.browser-ios {
-  /* Use CSS custom property for viewport height */
-  --vh: 1vh;
-}
-
-.browser-ios .min-h-screen {
-  min-height: 100vh;
-  min-height: calc(var(--vh, 1vh) * 100);
-}
-
-.browser-ios .h-screen {
-  height: 100vh;
-  height: calc(var(--vh, 1vh) * 100);
-}
-
-/* Firefox-specific scrollbar styling */
-.browser-firefox * {
-  scrollbar-width: thin;
-  scrollbar-color: hsl(var(--primary) / 0.5) hsl(var(--muted));
-}
-
-/* Webkit browsers (Chrome, Safari, Edge) scrollbar styling */
-.browser-chrome ::-webkit-scrollbar,
-.browser-safari ::-webkit-scrollbar,
-.browser-edge ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.browser-chrome ::-webkit-scrollbar-track,
-.browser-safari ::-webkit-scrollbar-track,
-.browser-edge ::-webkit-scrollbar-track {
-  background: hsl(var(--muted));
-  border-radius: 4px;
-}
-
-.browser-chrome ::-webkit-scrollbar-thumb,
-.browser-safari ::-webkit-scrollbar-thumb,
-.browser-edge ::-webkit-scrollbar-thumb {
-  background: hsl(var(--primary) / 0.5);
-  border-radius: 4px;
-}
-
-.browser-chrome ::-webkit-scrollbar-thumb:hover,
-.browser-safari ::-webkit-scrollbar-thumb:hover,
-.browser-edge ::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--primary) / 0.7);
-}
-
-/* Safari date input styling */
-.browser-safari input[type="date"],
-.browser-safari input[type="time"],
-.browser-ios input[type="date"],
-.browser-ios input[type="time"] {
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-/* Mobile touch optimization */
-.browser-mobile button,
-.browser-mobile a,
-.browser-mobile [role="button"] {
-  /* Prevent tap highlight on mobile */
-  -webkit-tap-highlight-color: transparent;
-  /* Improve touch responsiveness */
-  touch-action: manipulation;
-}
-
-/* iOS input zoom prevention */
-.browser-ios input,
-.browser-ios textarea,
-.browser-ios select {
-  /* Prevent zoom on focus by ensuring font-size >= 16px */
-  font-size: max(16px, 1rem);
-}
-
-/* Safari transform fix */
-.browser-safari .gpu-accelerated,
-.browser-ios .gpu-accelerated {
-  -webkit-transform: translateZ(0);
-  transform: translateZ(0);
-}
-
-/* Edge-specific fixes */
-.browser-edge input::-ms-clear,
-.browser-edge input::-ms-reveal {
-  display: none;
-}
-
-/* Firefox input number spinner */
-.browser-firefox input[type="number"] {
-  -moz-appearance: textfield;
-}
-
-.browser-firefox input[type="number"]::-webkit-inner-spin-button,
-.browser-firefox input[type="number"]::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-/* Safari flexbox gap fallback for older versions */
-@supports not (gap: 1rem) {
-  .browser-safari .flex > * + *,
-  .browser-ios .flex > * + * {
-    margin-left: 1rem;
+  .gradient-primary {
+    @apply bg-primary text-primary-foreground hover:bg-primary/90;
   }
-  
-  .browser-safari .flex-col > * + *,
-  .browser-ios .flex-col > * + * {
-    margin-top: 1rem;
-    margin-left: 0;
+
+  .gradient-success {
+    @apply bg-success text-success-foreground hover:bg-success/90;
   }
-}
 
-/* Mobile-specific optimizations */
-.browser-mobile {
-  /* Improve scrolling performance on mobile */
-  -webkit-overflow-scrolling: touch;
-}
-
-.browser-mobile * {
-  /* Prevent text size adjustment on orientation change */
-  -webkit-text-size-adjust: 100%;
-  -moz-text-size-adjust: 100%;
-  -ms-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-/* iOS safe area insets */
-.browser-ios {
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
-}
-
-/* Prevent iOS rubber band scrolling */
-.browser-ios body {
-  overscroll-behavior-y: none;
-}
-
-/* Chrome autofill styling */
-.browser-chrome input:-webkit-autofill,
-.browser-chrome input:-webkit-autofill:hover,
-.browser-chrome input:-webkit-autofill:focus {
-  -webkit-text-fill-color: hsl(var(--foreground));
-  -webkit-box-shadow: 0 0 0 1000px hsl(var(--input)) inset;
-  transition: background-color 5000s ease-in-out 0s;
-}
-
-/* Safari autofill styling */
-.browser-safari input:-webkit-autofill,
-.browser-safari input:-webkit-autofill:hover,
-.browser-safari input:-webkit-autofill:focus {
-  -webkit-text-fill-color: hsl(var(--foreground));
-  -webkit-box-shadow: 0 0 0 1000px hsl(var(--input)) inset;
-  transition: background-color 5000s ease-in-out 0s;
-}
-
-/* Firefox autofill styling */
-.browser-firefox input:-moz-autofill {
-  background-color: hsl(var(--input)) !important;
-  color: hsl(var(--foreground)) !important;
-}
-
-/* Smooth scroll polyfill for browsers without support */
-@supports not (scroll-behavior: smooth) {
-  html {
-    scroll-behavior: auto;
+  .shadow-soft {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
   }
-}
 
-/* Grid fallback for older browsers */
-@supports not (display: grid) {
-  .grid {
-    display: flex;
-    flex-wrap: wrap;
+  .shadow-glow,
+  .shadow-glow-success,
+  .shadow-glow-secondary,
+  .shadow-glow-accent,
+  .shadow-neon {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
   }
-}
 
-/* Flexbox fallback for very old browsers */
-@supports not (display: flex) {
-  .flex {
-    display: block;
+  .animate-fade-in {
+    animation: fadeIn 180ms cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  .animate-slide-up {
+    animation: slideUp 200ms cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .table-header {
+    @apply font-semibold text-foreground bg-muted/60 px-4 py-3 border-b border-border;
+  }
+
+  .table-cell {
+    @apply px-4 py-3 border-b border-border/60;
+  }
+
+  .table-hover tbody tr:hover {
+    @apply bg-muted/40 transition-colors duration-150;
   }
 }

@@ -13,9 +13,6 @@ export interface EmptyStateProps {
   className?: string;
 }
 
-/**
- * EmptyState - Display when no data is available
- */
 export const EmptyState: React.FC<EmptyStateProps> = ({
   icon,
   title,
@@ -23,21 +20,21 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   action,
   className,
 }) => (
-  <div 
-    className={`flex flex-col items-center justify-center py-12 px-4 text-center ${className || ''}`}
+  <div
+    className={`flex flex-col items-center justify-center py-12 px-4 text-center rounded-2xl border border-dashed border-border bg-card ${className || ''}`}
     role="status"
     aria-live="polite"
   >
-    <div 
-      className="w-16 h-16 rounded-full bg-violet-600/20 flex items-center justify-center mb-4 text-violet-400"
+    <div
+      className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mb-4 text-primary"
       aria-hidden="true"
     >
       {icon}
     </div>
-    <h3 className="text-xl font-semibold text-white mb-2">{title}</h3>
-    <p className="text-gray-400 mb-6 max-w-md">{description}</p>
+    <h3 className="text-lg font-semibold text-foreground mb-1.5">{title}</h3>
+    <p className="text-muted-foreground mb-6 max-w-md text-sm leading-relaxed">{description}</p>
     {action && (
-      <ButtonEnhanced 
+      <ButtonEnhanced
         onClick={action.onClick}
         leftIcon={action.icon}
         aria-label={action.label}

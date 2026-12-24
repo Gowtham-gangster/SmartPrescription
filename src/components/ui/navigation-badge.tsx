@@ -2,32 +2,33 @@ import { cn } from '@/lib/utils';
 
 interface NavigationBadgeProps {
   count: number;
+  label?: string;
   variant?: 'default' | 'urgent';
   className?: string;
 }
 
-export const NavigationBadge = ({ 
-  count, 
+export const NavigationBadge = ({
+  count,
+  label,
   variant = 'default',
-  className 
+  className,
 }: NavigationBadgeProps) => {
   if (count === 0) return null;
-  
+
   const displayCount = count > 99 ? '99+' : count.toString();
-  
+  const text = label ? `${displayCount} ${label}` : displayCount;
+
   return (
     <span
       className={cn(
-        'min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center',
-        'text-[10px] font-semibold text-white',
-        'transition-all duration-200',
-        variant === 'urgent' 
-          ? 'bg-red-500 animate-pulse-soft shadow-[0_0_10px_rgba(239,68,68,0.5)]'
-          : 'bg-violet-600',
+        'inline-flex items-center justify-center rounded-full px-2 py-0.5 text-xs font-medium tabular-nums border',
+        variant === 'urgent'
+          ? 'bg-destructive/15 text-destructive border-destructive/30'
+          : 'bg-warning/15 text-warning border-warning/30',
         className
       )}
     >
-      {displayCount}
+      {text}
     </span>
   );
 };

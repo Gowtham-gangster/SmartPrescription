@@ -3,23 +3,44 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MedReminder - Smart Prescription & Medicine Reminder</title>
-    <meta name="description" content="Never miss a medication again. Smart prescription management and medicine reminders for patients, elderly users, and caregivers." />
-    <meta name="author" content="MedReminder" />
-    <meta name="keywords" content="medication reminder, prescription management, pill reminder, medicine tracker, caregiver app, elderly care" />
+    <title>SmartPrescription — Medication Reminder & Care Assistant</title>
+    <meta
+      name="description"
+      content="Calm, clear medication reminders and prescription management for patients, elderly users, and caregivers."
+    />
+    <meta name="author" content="SmartPrescription" />
+    <meta
+      name="keywords"
+      content="medication reminder, prescription management, pill reminder, medicine tracker, caregiver app, elderly care"
+    />
 
-    <meta property="og:title" content="MedReminder - Smart Medicine Reminder App" />
-    <meta property="og:description" content="Never miss a medication again. Smart prescription management for patients, elderly users, and caregivers." />
+    <meta property="og:title" content="SmartPrescription — Medication Reminder App" />
+    <meta
+      property="og:description"
+      content="Stay on top of your medications with clear schedules, reminders, and caregiver support."
+    />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
 
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@MedReminder" />
-    <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('smartprescription-theme') || 'dark';
+          var isDark =
+            stored === 'dark' ||
+            (stored === 'system' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', isDark);
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
   </head>
 
   <body>

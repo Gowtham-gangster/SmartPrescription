@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
 import { Toaster as Sonner } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { ThemeProvider } from '@/components/ThemeProvider';
 import { useStore } from '@/store/useStore';
 import { authService } from '@/services/api/auth-service';
 import { PageTransition } from '@/components/ui/page-transition';
@@ -167,12 +168,13 @@ const App = () => {
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <div className={`dark ${elderlyMode ? 'elderly-mode' : ''}`}>
-          <Toaster />
-          <Sonner position="top-center" />
-          <BrowserRouter>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <div className={elderlyMode ? 'elderly-mode min-h-screen bg-background text-foreground' : 'min-h-screen bg-background text-foreground'}>
+            <Toaster />
+            <Sonner position="top-center" />
+            <BrowserRouter>
             <Routes>
               {/* Public routes */}
               <Route path="/" element={<PublicRoute isLanding><Landing /></PublicRoute>} />
@@ -204,6 +206,7 @@ const App = () => {
         </div>
       </TooltipProvider>
     </QueryClientProvider>
+  </ThemeProvider>
   );
 };
 

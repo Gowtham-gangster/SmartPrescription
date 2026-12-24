@@ -11,7 +11,7 @@ export interface CardEnhancedProps extends React.HTMLAttributes<HTMLDivElement> 
 export const CardEnhanced = React.forwardRef<HTMLDivElement, CardEnhancedProps>(
   (
     {
-      variant = 'glass',
+      variant = 'default',
       padding = 'md',
       hover = false,
       glow = false,
@@ -21,22 +21,23 @@ export const CardEnhanced = React.forwardRef<HTMLDivElement, CardEnhancedProps>(
     },
     ref
   ) => {
-    const baseStyles = 'rounded-xl transition-all duration-300 ease-out';
-    
+    void glow;
+    const baseStyles = 'rounded-2xl bg-card text-card-foreground border border-border transition-colors duration-150';
+
     const variants = {
-      default: 'bg-background-secondary',
-      glass: 'glass backdrop-blur-md bg-background-secondary/50 border border-white/10',
-      elevated: 'bg-background-secondary shadow-lg',
-      bordered: 'bg-background-secondary border-2 border-violet-600/30',
+      default: 'bg-card border-border',
+      glass: 'bg-card border-border',
+      elevated: 'bg-card border-border shadow-soft',
+      bordered: 'bg-card border-border',
     };
-    
+
     const paddings = {
       none: '',
       sm: 'p-4',
       md: 'p-6',
       lg: 'p-8',
     };
-    
+
     return (
       <div
         ref={ref}
@@ -44,8 +45,7 @@ export const CardEnhanced = React.forwardRef<HTMLDivElement, CardEnhancedProps>(
           baseStyles,
           variants[variant],
           paddings[padding],
-          hover && 'hover:scale-[1.02] hover:shadow-glow hover:-translate-y-1 cursor-pointer',
-          glow && 'shadow-glow',
+          hover && 'hover:border-primary/50',
           className
         )}
         {...props}
