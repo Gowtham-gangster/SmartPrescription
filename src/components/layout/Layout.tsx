@@ -22,7 +22,6 @@ import { CollapsibleSidebar } from './CollapsibleSidebar';
 import { BottomNavigation } from './BottomNavigation';
 import { NavigationBadge } from '@/components/ui/navigation-badge';
 import { MedicalDisclaimer } from '@/components/MedicalDisclaimer';
-import { isSupabaseConfigured } from '@/lib/supabase';
 
 interface LayoutProps {
   children: ReactNode;
@@ -212,18 +211,6 @@ export const Layout = ({ children }: LayoutProps) => {
         {/* Main Content */}
         <main id="main-content" className="flex-1 p-4 lg:p-6 xl:p-8" role="main" tabIndex={-1}>
           <div className="max-w-7xl mx-auto animate-fade-in space-y-6">
-            {!isSupabaseConfigured && (
-              <div
-                role="status"
-                className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
-              >
-                <span className="font-semibold text-amber-300">Local Demo Mode: </span>
-                Supabase is not configured yet. Changes are stored only in this browser until{' '}
-                <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
-                <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> are added to{' '}
-                <code className="font-mono">.env.local</code>.
-              </div>
-            )}
             {children}
             <footer className="pt-4 border-t border-border/50">
               <MedicalDisclaimer compact />
