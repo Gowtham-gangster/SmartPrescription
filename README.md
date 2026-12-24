@@ -1,6 +1,5 @@
 # SmartPrescription
 
-**Live Demo:** [https://smart-prescription.vercel.app](https://smart-prescription.vercel.app) · **Repository:** [GitHub](https://github.com/Gowtham-gangster/SmartPrescription)
 
 A calm, accessible medication reminder and prescription management web application built with **React 18**, **TypeScript**, **Vite**, **Tailwind CSS / Radix UI**, **Zustand**, and **Supabase** (PostgreSQL, Auth, Row Level Security, and private Storage).
 
