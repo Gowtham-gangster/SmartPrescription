@@ -7,8 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { vendors, searchMedicines, getMedicinesByVendor } from '@/data/vendors';
-import { MedicineProduct, VendorType } from '@/types/vendor';
-import { Search, Package, Clock, Star, Truck, AlertCircle, ExternalLink } from 'lucide-react';
+import type { VendorType } from '@/types/vendor';
+import { Search, Package, Clock, Star, Truck, AlertCircle, ExternalLink, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const OrdersStore = () => {
@@ -16,38 +16,56 @@ const OrdersStore = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedVendor, setSelectedVendor] = useState<VendorType | 'all'>('all');
 
-  // Filter medicines based on search and vendor
   const filteredMedicines = useMemo(() => {
-    let medicines = searchQuery.trim() 
+    let medicines = searchQuery.trim()
       ? searchMedicines(searchQuery)
-      : vendors.flatMap(v => getMedicinesByVendor(v.id));
-    
+      : vendors.flatMap((v) => getMedicinesByVendor(v.id));
+
     if (selectedVendor !== 'all') {
-      medicines = medicines.filter(m => m.vendor === selectedVendor);
+      medicines = medicines.filter((m) => m.vendor === selectedVendor);
     }
-    
+
     return medicines;
   }, [searchQuery, selectedVendor]);
 
   return (
     <Layout>
       <div className="space-y-6 pb-6">
-        {/* Header */}
         <div>
-          <h1 className={cn('text-2xl font-bold', elderlyMode && 'text-3xl')}>
-            <Package className="inline mr-2" size={elderlyMode ? 32 : 28} />
-            Medicine Store
-          </h1>
-          <p className="text-muted-foreground mt-1">Order medicines from trusted pharmacies</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className={cn('text-2xl font-bold', elderlyMode && 'text-3xl')}>
+              <Package className="inline mr-2" size={elderlyMode ? 32 : 28} />
+              Medicine Store
+            </h1>
+            <Badge variant="outline" className="border-amber-500/50 text-amber-300">
+              Sample Data
+            </Badge>
+          </div>
+          <p className="text-muted-foreground mt-1">
+            Browse sample pharmacy catalog listings (external links only)
+          </p>
         </div>
 
-        {/* Search Bar */}
+        <Card className="border-amber-500/30 bg-amber-500/10">
+          <CardContent className="p-3 flex items-start gap-2.5 text-sm text-amber-100">
+            <Info size={16} className="text-amber-400 shrink-0 mt-0.5" />
+            <p>
+              Vendor ratings, prices, delivery times, and stock below are{' '}
+              <span className="font-semibold">static sample data</span> for demonstration only.
+              No payments or real pharmacy orders are processed in this app.
+            </p>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardContent className="p-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={20} />
+              <Search
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"
+                size={20}
+              />
               <Input
-                placeholder="Search medicines by name, generic name, or manufacturer..."
+                placeholder="Search sample medicines by name, generic name, or manufacturer..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className={cn('pl-10', elderlyMode && 'h-12 text-lg')}
@@ -56,13 +74,18 @@ const OrdersStore = () => {
           </CardContent>
         </Card>
 
-        {/* Vendors Tabs */}
-        <Tabs value={selectedVendor} onValueChange={(v) => setSelectedVendor(v as VendorType | 'all')}>
+        <Tabs
+          value={selectedVendor}
+          onValueChange={(v) => setSelectedVendor(v as VendorType | 'all')}
+        >
           <TabsList className="w-full flex-wrap h-auto gap-2 bg-transparent">
-            <TabsTrigger value="all" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger
+              value="all"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+            >
               All Vendors
             </TabsTrigger>
-            {vendors.map(vendor => (
+            {vendors.map((vendor) => (
               <TabsTrigger
                 key={vendor.id}
                 value={vendor.id}
@@ -75,50 +98,55 @@ const OrdersStore = () => {
           </TabsList>
 
           <TabsContent value={selectedVendor} className="mt-6">
-            {/* Vendor Info Cards */}
             {selectedVendor !== 'all' && (
               <Card className="mb-6">
                 <CardContent className="p-4">
-                  {vendors.filter(v => v.id === selectedVendor).map(vendor => (
-                    <div key={vendor.id} className="flex items-start gap-4">
-                      <div className="text-4xl">{vendor.logo}</div>
-                      <div className="flex-1">
-                        <h3 className="text-lg font-semibold">{vendor.name}</h3>
-                        <p className="text-sm text-muted-foreground">{vendor.description}</p>
-                        <div className="flex flex-wrap gap-4 mt-2 text-sm">
-                          <div className="flex items-center gap-1">
-                            <Clock size={16} className="text-primary" />
-                            <span>{vendor.deliveryTime}</span>
+                  {vendors
+                    .filter((v) => v.id === selectedVendor)
+                    .map((vendor) => (
+                      <div key={vendor.id} className="flex items-start gap-4">
+                        <div className="text-4xl">{vendor.logo}</div>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-lg font-semibold">{vendor.name}</h3>
+                            <Badge variant="outline" className="text-xs">
+                              Sample
+                            </Badge>
                           </div>
-                          <div className="flex items-center gap-1">
-                            <Star size={16} className="text-yellow-500" />
-                            <span>{vendor.rating} Rating</span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Truck size={16} className="text-primary" />
-                            <span>₹{vendor.deliveryFee} Delivery</span>
+                          <p className="text-sm text-muted-foreground">{vendor.description}</p>
+                          <div className="flex flex-wrap gap-4 mt-2 text-sm">
+                            <div className="flex items-center gap-1">
+                              <Clock size={16} className="text-primary" />
+                              <span>{vendor.deliveryTime}</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <Star size={16} className="text-yellow-500" />
+                              <span>{vendor.rating} Rating</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <Truck size={16} className="text-primary" />
+                              <span>₹{vendor.deliveryFee} Delivery</span>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
                 </CardContent>
               </Card>
             )}
 
-            {/* Products Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredMedicines.length === 0 ? (
                 <Card className="col-span-full">
                   <CardContent className="p-8 text-center text-muted-foreground">
                     <Package size={48} className="mx-auto mb-4 opacity-50" />
-                    <p>No medicines found. Try a different search or vendor.</p>
+                    <p>No sample medicines found. Try a different search or vendor.</p>
                   </CardContent>
                 </Card>
               ) : (
-                filteredMedicines.map(medicine => {
-                  const vendor = vendors.find(v => v.id === medicine.vendor);
-                  
+                filteredMedicines.map((medicine) => {
+                  const vendor = vendors.find((v) => v.id === medicine.vendor);
+
                   return (
                     <Card key={medicine.id} className="hover:shadow-lg transition-shadow">
                       <CardHeader className="pb-3">
@@ -172,17 +200,19 @@ const OrdersStore = () => {
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-muted-foreground">{vendor?.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {vendor?.name} (sample price)
+                            </p>
                           </div>
-                          
+
                           <Button
                             size="sm"
-                            onClick={() => window.open(vendor?.website, '_blank')}
+                            onClick={() => window.open(vendor?.website, '_blank', 'noopener,noreferrer')}
                             disabled={!medicine.inStock}
                             className="gradient-primary"
                           >
                             <ExternalLink size={14} className="mr-1" />
-                            Buy Now
+                            Visit Store
                           </Button>
                         </div>
                       </CardContent>

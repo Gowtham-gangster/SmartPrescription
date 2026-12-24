@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { Layout } from '@/components/layout/Layout';
 import { useStore } from '@/store/useStore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -7,31 +8,97 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
-import { 
-  Settings as SettingsIcon, 
-  Volume2, 
-  Bell, 
-  Eye, 
-  Copy, 
-  Check, 
+import {
+  Settings as SettingsIcon,
+  Volume2,
+  Bell,
+  Eye,
+  Copy,
+  Check,
   User,
   Share2,
-  Mail
+  Mail,
+  Save,
+  Trash2,
+  Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useState } from 'react';
 import { useVoiceReminder } from '@/hooks/useVoiceReminder';
-import integrations from '@/services/integrations';
+import { normalizeNotificationSettings } from '@/services/api/mappers';
+import type { NotificationSettings } from '@/types';
 
 export const Settings = () => {
-  const { 
-    user, 
-    updateUser, 
-    elderlyMode, 
-    toggleElderlyMode 
+  const {
+    user,
+    updateUser,
+    elderlyMode,
+    toggleElderlyMode,
+    patientLinks,
+    removeCaregiverLink,
   } = useStore();
   const { speak, isSupported: voiceSupported } = useVoiceReminder();
   const [copied, setCopied] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const [name, setName] = useState(user?.name ?? '');
+  const [phone, setPhone] = useState(user?.phone ?? '');
+  const [age, setAge] = useState(user?.age !== undefined ? String(user.age) : '');
+  const [address, setAddress] = useState(user?.address ?? '');
+  const [emergencyName, setEmergencyName] = useState(user?.emergencyContact?.name ?? '');
+  const [emergencyPhone, setEmergencyPhone] = useState(user?.emergencyContact?.phone ?? '');
+  const [emergencyRelationship, setEmergencyRelationship] = useState(
+    user?.emergencyContact?.relationship ?? ''
+  );
+
+  useEffect(() => {
+    setName(user?.name ?? '');
+    setPhone(user?.phone ?? '');
+    setAge(user?.age !== undefined ? String(user.age) : '');
+    setAddress(user?.address ?? '');
+    setEmergencyName(user?.emergencyContact?.name ?? '');
+    setEmergencyPhone(user?.emergencyContact?.phone ?? '');
+    setEmergencyRelationship(user?.emergencyContact?.relationship ?? '');
+  }, [user]);
+
+  const currentNotificationSettings: NotificationSettings = normalizeNotificationSettings(
+    user?.notificationSettings
+  );
+
+  const handleSaveProfile = async () => {
+    if (!name.trim()) {
+      toast.error('Name cannot be empty');
+      return;
+    }
+
+    const parsedAge = age.trim() ? Number(age) : undefined;
+    if (parsedAge !== undefined && (Number.isNaN(parsedAge) || parsedAge < 0 || parsedAge > 150)) {
+      toast.error('Please enter a valid age between 0 and 150');
+      return;
+    }
+
+    setSavingProfile(true);
+    try {
+      await updateUser({
+        name: name.trim(),
+        phone: phone.trim() || undefined,
+        age: parsedAge,
+        address: address.trim() || undefined,
+        emergencyContact:
+          emergencyName.trim() || emergencyPhone.trim() || emergencyRelationship.trim()
+            ? {
+                name: emergencyName.trim(),
+                phone: emergencyPhone.trim(),
+                relationship: emergencyRelationship.trim(),
+              }
+            : undefined,
+      });
+      toast.success('Profile updated');
+    } catch {
+      // Error toast is already surfaced by the store
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   const handleCopyInviteCode = async () => {
     if (user?.caregiverInviteCode) {
@@ -43,17 +110,62 @@ export const Settings = () => {
   };
 
   const handleTestVoice = () => {
-    speak('Hello! This is a test of your medication reminder voice. Your medications are being tracked.');
+    speak(
+      'Hello! This is a test of your medication reminder voice. Your medications are being tracked.'
+    );
   };
 
-  const handleToggleVoiceReminders = () => {
-    updateUser({ voiceRemindersEnabled: !user?.voiceRemindersEnabled });
-    toast.success(user?.voiceRemindersEnabled ? 'Voice reminders disabled' : 'Voice reminders enabled');
+  const handleToggleVoiceReminders = async () => {
+    const nextValue = !user?.voiceRemindersEnabled;
+    try {
+      await updateUser({ voiceRemindersEnabled: nextValue });
+      toast.success(nextValue ? 'Voice reminders enabled' : 'Voice reminders disabled');
+    } catch {
+      // Error toast shown by store
+    }
   };
 
-  const handleToggleNotifications = () => {
-    updateUser({ notificationsEnabled: !user?.notificationsEnabled });
-    toast.success(user?.notificationsEnabled ? 'Notifications disabled' : 'Notifications enabled');
+  const handleToggleNotifications = async () => {
+    const nextValue = !user?.notificationsEnabled;
+    if (nextValue && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      try {
+        await Notification.requestPermission();
+      } catch {
+        // Ignore browser permission prompt errors
+      }
+    }
+    try {
+      await updateUser({ notificationsEnabled: nextValue });
+      toast.success(nextValue ? 'Notifications enabled' : 'Notifications disabled');
+    } catch {
+      // Error toast shown by store
+    }
+  };
+
+  const handleUpdateNotificationSetting = async (
+    key: keyof NotificationSettings,
+    checked: boolean
+  ) => {
+    try {
+      await updateUser({
+        notificationSettings: {
+          ...currentNotificationSettings,
+          [key]: checked,
+        },
+      });
+    } catch {
+      // Error toast shown by store
+    }
+  };
+
+  const handleRemoveCaregiver = async (linkId: string) => {
+    if (!confirm('Remove this caregiver\'s read-only access to your medications?')) return;
+    try {
+      await removeCaregiverLink(linkId);
+      toast.success('Caregiver removed');
+    } catch {
+      // Error toast shown by store
+    }
   };
 
   return (
@@ -65,7 +177,7 @@ export const Settings = () => {
             Settings
           </h1>
           <p className={cn('text-muted-foreground', elderlyMode && 'text-lg')}>
-            Customize your MedReminder experience
+            Customize your SmartPrescription experience
           </p>
         </div>
 
@@ -92,10 +204,81 @@ export const Settings = () => {
                 </p>
               </div>
             </div>
+
+            <Separator />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="settings-name">Full Name</Label>
+                <Input
+                  id="settings-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="settings-age">Age</Label>
+                <Input
+                  id="settings-age"
+                  type="number"
+                  min={0}
+                  max={150}
+                  value={age}
+                  onChange={(e) => setAge(e.target.value)}
+                  placeholder="Optional"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="settings-phone">Phone</Label>
+                <Input
+                  id="settings-phone"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Optional"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="settings-address">Address</Label>
+                <Input
+                  id="settings-address"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Optional"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-3 pt-2">
+              <h4 className="text-sm font-medium text-muted-foreground">Emergency Contact</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <Input
+                  placeholder="Contact name"
+                  value={emergencyName}
+                  onChange={(e) => setEmergencyName(e.target.value)}
+                />
+                <Input
+                  placeholder="Phone number"
+                  value={emergencyPhone}
+                  onChange={(e) => setEmergencyPhone(e.target.value)}
+                />
+                <Input
+                  placeholder="Relationship"
+                  value={emergencyRelationship}
+                  onChange={(e) => setEmergencyRelationship(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <Button
+              onClick={handleSaveProfile}
+              disabled={savingProfile}
+              className="gradient-primary gap-2"
+            >
+              <Save size={16} />
+              {savingProfile ? 'Saving...' : 'Save Profile'}
+            </Button>
           </CardContent>
         </Card>
-
-          {/* Integrations moved to dedicated Integrations page */}
 
         {/* Caregiver Invite Code (Patient only) */}
         {user?.role === 'PATIENT' && user?.caregiverInviteCode && (
@@ -106,17 +289,17 @@ export const Settings = () => {
                 Share with Caregiver
               </CardTitle>
               <CardDescription>
-                Share this code with a family member or caregiver to let them monitor your medications
+                Share this code with a family member or caregiver to give them read-only access to your medicines, schedules, and dose logs
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
               <div className="flex flex-col sm:flex-row gap-2">
-                <Input 
-                  value={user.caregiverInviteCode} 
-                  readOnly 
-                  className={cn('font-mono text-lg', elderlyMode && 'h-14 text-xl')}
+                <Input
+                  value={user.caregiverInviteCode}
+                  readOnly
+                  className={cn('font-mono text-lg tracking-widest', elderlyMode && 'h-14 text-xl')}
                 />
-                <Button 
+                <Button
                   onClick={handleCopyInviteCode}
                   variant="outline"
                   className={cn('w-full sm:w-auto', elderlyMode && 'h-14 px-6')}
@@ -124,6 +307,37 @@ export const Settings = () => {
                   {copied ? <Check size={20} /> : <Copy size={20} />}
                 </Button>
               </div>
+
+              {patientLinks.length > 0 && (
+                <div className="space-y-2 pt-2 border-t border-border">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <Users size={16} />
+                    <span>Linked Caregivers ({patientLinks.length})</span>
+                  </div>
+                  {patientLinks.map((link) => (
+                    <div
+                      key={link.id}
+                      className="flex items-center justify-between rounded-lg border border-border p-3 text-sm"
+                    >
+                      <div>
+                        <p className="font-medium">{link.caregiverName || 'Linked Caregiver'}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Since {new Date(link.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRemoveCaregiver(link.id)}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 size={16} className="mr-1" />
+                        Remove
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
@@ -148,7 +362,9 @@ export const Settings = () => {
               </div>
               <Switch
                 checked={elderlyMode}
-                onCheckedChange={toggleElderlyMode}
+                onCheckedChange={() => {
+                  void toggleElderlyMode();
+                }}
                 className="scale-125"
               />
             </div>
@@ -163,10 +379,9 @@ export const Settings = () => {
               Voice Reminders
             </CardTitle>
             <CardDescription>
-              {voiceSupported 
-                ? 'Get spoken reminders when it\'s time to take your medication'
-                : 'Voice reminders are not supported in your browser'
-              }
+              {voiceSupported
+                ? "Get spoken reminders when it's time to take your medication"
+                : 'Voice reminders are not supported in your browser'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -181,18 +396,20 @@ export const Settings = () => {
               </div>
               <Switch
                 checked={user?.voiceRemindersEnabled ?? false}
-                onCheckedChange={handleToggleVoiceReminders}
+                onCheckedChange={() => {
+                  void handleToggleVoiceReminders();
+                }}
                 disabled={!voiceSupported}
                 className="scale-125"
               />
             </div>
-            
+
             {voiceSupported && (
               <>
                 <Separator />
                 <div>
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     onClick={handleTestVoice}
                     className={cn('gap-2', elderlyMode && 'h-12 text-lg')}
                   >
@@ -217,7 +434,7 @@ export const Settings = () => {
             <div className="flex items-center justify-between">
               <div className="space-y-1">
                 <Label className={cn('text-base', elderlyMode && 'text-lg')}>
-                  Push Notifications
+                  Browser & In-App Notifications
                 </Label>
                 <p className={cn('text-sm text-muted-foreground', elderlyMode && 'text-base')}>
                   Receive notifications for dose reminders and alerts
@@ -225,7 +442,9 @@ export const Settings = () => {
               </div>
               <Switch
                 checked={user?.notificationsEnabled ?? false}
-                onCheckedChange={handleToggleNotifications}
+                onCheckedChange={() => {
+                  void handleToggleNotifications();
+                }}
                 className="scale-125"
               />
             </div>
@@ -241,43 +460,61 @@ export const Settings = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <Label className={cn('text-base', elderlyMode && 'text-lg')}>Enable Emails</Label>
-                    <p className={cn('text-sm text-muted-foreground', elderlyMode && 'text-base')}>Send emails for selected alerts</p>
+                    <p className={cn('text-sm text-muted-foreground', elderlyMode && 'text-base')}>
+                      Send emails for selected alerts
+                    </p>
                   </div>
                   <Switch
-                    checked={user?.notificationSettings?.emailEnabled ?? false}
-                    onCheckedChange={(checked) => updateUser({ notificationSettings: { ...(user?.notificationSettings || {}), emailEnabled: checked } })}
+                    checked={currentNotificationSettings.emailEnabled}
+                    onCheckedChange={(checked) =>
+                      void handleUpdateNotificationSetting('emailEnabled', checked)
+                    }
                     className="scale-125"
                   />
                 </div>
                 <div className="flex items-center justify-between">
                   <Label className={cn('text-base', elderlyMode && 'text-lg')}>Dose Reminders</Label>
                   <Switch
-                    checked={user?.notificationSettings?.doseReminders ?? true}
-                    onCheckedChange={(checked) => updateUser({ notificationSettings: { ...(user?.notificationSettings || {}), doseReminders: checked } })}
+                    checked={currentNotificationSettings.doseReminders}
+                    onCheckedChange={(checked) =>
+                      void handleUpdateNotificationSetting('doseReminders', checked)
+                    }
                     className="scale-125"
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <Label className={cn('text-base', elderlyMode && 'text-lg')}>Missed Dose Alerts</Label>
+                  <Label className={cn('text-base', elderlyMode && 'text-lg')}>
+                    Missed Dose Alerts
+                  </Label>
                   <Switch
-                    checked={user?.notificationSettings?.missedDoseAlerts ?? true}
-                    onCheckedChange={(checked) => updateUser({ notificationSettings: { ...(user?.notificationSettings || {}), missedDoseAlerts: checked } })}
+                    checked={currentNotificationSettings.missedDoseAlerts}
+                    onCheckedChange={(checked) =>
+                      void handleUpdateNotificationSetting('missedDoseAlerts', checked)
+                    }
                     className="scale-125"
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <Label className={cn('text-base', elderlyMode && 'text-lg')}>Refill Warnings</Label>
+                  <Label className={cn('text-base', elderlyMode && 'text-lg')}>
+                    Refill Warnings
+                  </Label>
                   <Switch
-                    checked={user?.notificationSettings?.refillWarnings ?? true}
-                    onCheckedChange={(checked) => updateUser({ notificationSettings: { ...(user?.notificationSettings || {}), refillWarnings: checked } })}
+                    checked={currentNotificationSettings.refillWarnings}
+                    onCheckedChange={(checked) =>
+                      void handleUpdateNotificationSetting('refillWarnings', checked)
+                    }
                     className="scale-125"
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <Label className={cn('text-base', elderlyMode && 'text-lg')}>Order Notifications</Label>
+                  <Label className={cn('text-base', elderlyMode && 'text-lg')}>
+                    Order Notifications
+                  </Label>
                   <Switch
-                    checked={user?.notificationSettings?.orderNotifications ?? true}
-                    onCheckedChange={(checked) => updateUser({ notificationSettings: { ...(user?.notificationSettings || {}), orderNotifications: checked } })}
+                    checked={currentNotificationSettings.orderNotifications}
+                    onCheckedChange={(checked) =>
+                      void handleUpdateNotificationSetting('orderNotifications', checked)
+                    }
                     className="scale-125"
                   />
                 </div>

@@ -10,7 +10,11 @@ import { Button } from '@/components/ui/button';
 import { ButtonEnhanced } from '@/components/ui/button-enhanced';
 import { InputEnhanced } from '@/components/ui/input-enhanced';
 import { CardEnhanced } from '@/components/ui/card-enhanced';
-import { Card, CardContent } from '@/components/ui/card';
+import { MedicalDisclaimer } from '@/components/MedicalDisclaimer';
+import {
+  ALLOWED_PRESCRIPTION_MIME_TYPES,
+  MAX_PRESCRIPTION_FILE_BYTES,
+} from '@/services/api/prescriptions-service';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -48,10 +52,24 @@ export const PrescriptionUpload = () => {
   const [parsedMedicines, setParsedMedicines] = useState<ParsedMedicine[]>([]);
   const [step, setStep] = useState<'upload' | 'review' | 'schedule'>('upload');
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [scheduleTimes, setScheduleTimes] = useState<string[]>(['08:00']);
+  const [saving, setSaving] = useState(false);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
+      if (selectedFile.size > MAX_PRESCRIPTION_FILE_BYTES) {
+        toast.error('File is too large. Maximum allowed size is 10 MB.');
+        return;
+      }
+      if (
+        !ALLOWED_PRESCRIPTION_MIME_TYPES.includes(
+          selectedFile.type as (typeof ALLOWED_PRESCRIPTION_MIME_TYPES)[number]
+        )
+      ) {
+        toast.error('Unsupported file type. Upload JPG, PNG, WebP, or PDF.');
+        return;
+      }
       setFile(selectedFile);
 
       // Create preview for images
@@ -191,7 +209,7 @@ export const PrescriptionUpload = () => {
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const confirmedMedicines = parsedMedicines.filter(m => m.confirmed);
 
     if (confirmedMedicines.length === 0) {
@@ -199,54 +217,58 @@ export const PrescriptionUpload = () => {
       return;
     }
 
-    // Save the prescription record
-    const prescription: Prescription = {
-      id: generateId(),
-      userId: user?.id || '',
-      fileName: file?.name || 'Prescription',
-      uploadedAt: new Date().toISOString(),
-      parsedMedicines: confirmedMedicines,
-      status: 'processed'
-    };
-    addPrescription(prescription);
-
-    // Create Medicine and Schedule entries
-    let addedCount = 0;
-    confirmedMedicines.forEach(parsed => {
-      const medicineId = generateId();
-
-      // Create Medicine
-      const medicine: Medicine = {
-        id: medicineId,
-        userId: user?.id || '',
-        name: parsed.name,
-        strength: parsed.strength,
-        form: 'tablet', // Default, user can edit later
-        colorTag: 'blue', // Default
-        stockCount: 30, // Default assumption
-        refillThreshold: 5,
-        instructions: parsed.instructions,
-        createdAt: new Date().toISOString()
-      };
-      addMedicine(medicine);
-
-      // Create Schedule
-      const { type, times } = parseFrequencyToSchedule(parsed.frequency);
-      const schedule: Schedule = {
+    setSaving(true);
+    try {
+      // Save prescription record + upload file to private Supabase Storage bucket
+      const prescription: Prescription = {
         id: generateId(),
-        medicineId: medicineId,
-        frequencyType: type,
-        timesOfDay: times,
-        startDate: new Date().toISOString(),
-        dosageAmount: 1,
-        dosageUnit: 'tablet'
+        userId: user?.id || '',
+        fileName: file?.name || 'Prescription',
+        uploadedAt: new Date().toISOString(),
+        parsedMedicines: confirmedMedicines,
+        status: 'processed',
       };
-      addSchedule(schedule);
-      addedCount++;
-    });
+      await addPrescription(prescription, file ?? undefined);
 
-    toast.success(`${addedCount} medicine(s) added to your schedule`);
-    navigate('/medicines');
+      // Create Medicine and Schedule entries in Supabase
+      for (const parsed of confirmedMedicines) {
+        const medicineId = generateId();
+        const medicine: Medicine = {
+          id: medicineId,
+          userId: user?.id || '',
+          name: parsed.name.trim(),
+          strength: parsed.strength.trim(),
+          form: 'tablet',
+          colorTag: 'blue',
+          stockCount: 30,
+          refillThreshold: 5,
+          instructions: parsed.instructions?.trim() || undefined,
+          createdAt: new Date().toISOString(),
+        };
+        const savedMedicine = await addMedicine(medicine);
+
+        const parsedSchedule = parseFrequencyToSchedule(parsed.frequency);
+        const times =
+          scheduleTimes.length > 0 ? [...scheduleTimes].sort() : parsedSchedule.times;
+        const schedule: Schedule = {
+          id: generateId(),
+          medicineId: savedMedicine.id,
+          frequencyType: parsedSchedule.type,
+          timesOfDay: times,
+          startDate: new Date().toISOString(),
+          dosageAmount: 1,
+          dosageUnit: 'tablet',
+        };
+        await addSchedule(schedule);
+      }
+
+      toast.success(`${confirmedMedicines.length} medicine(s) saved to your schedule`);
+      navigate('/medicines');
+    } catch {
+      // Error toast already shown by store
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -349,6 +371,8 @@ export const PrescriptionUpload = () => {
         </div>
 
         {/* Validation Summary */}
+        <MedicalDisclaimer compact highlightOcr />
+
         {validationErrors.length > 0 && (
           <CardEnhanced variant="bordered" padding="md" className="border-red-500/50 bg-red-500/10">
             <div className="flex items-start gap-3">
@@ -676,63 +700,71 @@ export const PrescriptionUpload = () => {
               {/* Visual Time Picker Presets */}
               <div className="space-y-4">
                 <Label className={cn('text-base font-medium', elderlyMode && 'text-lg')}>
-                  Quick Presets
+                  Selected Dose Times: {scheduleTimes.join(', ')}
                 </Label>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <ButtonEnhanced
-                    variant="outline"
+                    variant={scheduleTimes.includes('08:00') ? 'primary' : 'outline'}
                     size={elderlyMode ? 'lg' : 'md'}
                     fullWidth
                     leftIcon={<Clock size={18} />}
                     onClick={() => {
-                      toast.success('Morning time preset applied (8:00 AM)');
+                      setScheduleTimes((prev) =>
+                        prev.includes('08:00') ? prev.filter((t) => t !== '08:00') : [...prev, '08:00'].sort()
+                      );
                     }}
                   >
                     <div className="text-center">
                       <div>Morning</div>
-                      <div className="text-xs text-muted-foreground">8:00 AM</div>
+                      <div className="text-xs opacity-80">8:00 AM</div>
                     </div>
                   </ButtonEnhanced>
                   <ButtonEnhanced
-                    variant="outline"
+                    variant={scheduleTimes.includes('14:00') ? 'primary' : 'outline'}
                     size={elderlyMode ? 'lg' : 'md'}
                     fullWidth
                     leftIcon={<Clock size={18} />}
                     onClick={() => {
-                      toast.success('Afternoon time preset applied (2:00 PM)');
+                      setScheduleTimes((prev) =>
+                        prev.includes('14:00') ? prev.filter((t) => t !== '14:00') : [...prev, '14:00'].sort()
+                      );
                     }}
                   >
                     <div className="text-center">
                       <div>Afternoon</div>
-                      <div className="text-xs text-muted-foreground">2:00 PM</div>
+                      <div className="text-xs opacity-80">2:00 PM</div>
                     </div>
                   </ButtonEnhanced>
                   <ButtonEnhanced
-                    variant="outline"
+                    variant={scheduleTimes.includes('18:00') ? 'primary' : 'outline'}
                     size={elderlyMode ? 'lg' : 'md'}
                     fullWidth
                     leftIcon={<Clock size={18} />}
                     onClick={() => {
-                      toast.success('Evening time preset applied (6:00 PM)');
+                      setScheduleTimes((prev) =>
+                        prev.includes('18:00') ? prev.filter((t) => t !== '18:00') : [...prev, '18:00'].sort()
+                      );
                     }}
                   >
                     <div className="text-center">
                       <div>Evening</div>
-                      <div className="text-xs text-muted-foreground">6:00 PM</div>
+                      <div className="text-xs opacity-80">6:00 PM</div>
                     </div>
                   </ButtonEnhanced>
                   <ButtonEnhanced
-                    variant="outline"
+                    variant={scheduleTimes.includes('22:00') ? 'primary' : 'outline'}
                     size={elderlyMode ? 'lg' : 'md'}
                     fullWidth
                     leftIcon={<Clock size={18} />}
                     onClick={() => {
-                      toast.success('Bedtime preset applied (10:00 PM)');
+                      setScheduleTimes((prev) =>
+                        prev.includes('22:00') ? prev.filter((t) => t !== '22:00') : [...prev, '22:00'].sort()
+                      );
                     }}
                   >
                     <div className="text-center">
                       <div>Bedtime</div>
-                      <div className="text-xs text-muted-foreground">10:00 PM</div>
+                      <div className="text-xs opacity-80">10:00 PM</div>
                     </div>
                   </ButtonEnhanced>
                 </div>
@@ -750,6 +782,7 @@ export const PrescriptionUpload = () => {
                     size={elderlyMode ? 'lg' : 'md'}
                     fullWidth
                     onClick={() => {
+                      setScheduleTimes(['08:00']);
                       toast.success('Once daily schedule applied');
                     }}
                     className="justify-start"
@@ -764,6 +797,7 @@ export const PrescriptionUpload = () => {
                     size={elderlyMode ? 'lg' : 'md'}
                     fullWidth
                     onClick={() => {
+                      setScheduleTimes(['08:00', '20:00']);
                       toast.success('Twice daily schedule applied');
                     }}
                     className="justify-start"
@@ -778,6 +812,7 @@ export const PrescriptionUpload = () => {
                     size={elderlyMode ? 'lg' : 'md'}
                     fullWidth
                     onClick={() => {
+                      setScheduleTimes(['08:00', '14:00', '20:00']);
                       toast.success('Three times daily schedule applied');
                     }}
                     className="justify-start"
@@ -792,6 +827,7 @@ export const PrescriptionUpload = () => {
                     size={elderlyMode ? 'lg' : 'md'}
                     fullWidth
                     onClick={() => {
+                      setScheduleTimes(['08:00', '12:00', '16:00', '20:00']);
                       toast.success('Four times daily schedule applied');
                     }}
                     className="justify-start"
@@ -818,10 +854,11 @@ export const PrescriptionUpload = () => {
                 variant="primary"
                 size={elderlyMode ? 'xl' : 'lg'}
                 fullWidth
+                isLoading={saving}
                 leftIcon={<Check size={20} />}
-                onClick={handleSave}
+                onClick={() => void handleSave()}
               >
-                Save All Medicines
+                {saving ? 'Saving...' : 'Save All Medicines'}
               </ButtonEnhanced>
             </div>
           </div>

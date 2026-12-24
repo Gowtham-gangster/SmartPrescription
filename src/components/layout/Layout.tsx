@@ -21,6 +21,7 @@ import { EnhancedSidebar, NavItem } from './EnhancedSidebar';
 import { CollapsibleSidebar } from './CollapsibleSidebar';
 import { BottomNavigation } from './BottomNavigation';
 import { NavigationBadge } from '@/components/ui/navigation-badge';
+import { MedicalDisclaimer } from '@/components/MedicalDisclaimer';
 
 interface LayoutProps {
   children: ReactNode;
@@ -129,7 +130,7 @@ export const Layout = ({ children }: LayoutProps) => {
               <div className="gradient-primary w-9 h-9 rounded-lg flex items-center justify-center">
                 <Pill className="text-primary-foreground" size={20} />
               </div>
-              <span className="font-bold text-lg hidden sm:inline">MedReminder</span>
+              <span className="font-bold text-lg hidden sm:inline">SmartPrescription</span>
             </Link>
           </div>
 
@@ -209,8 +210,11 @@ export const Layout = ({ children }: LayoutProps) => {
 
         {/* Main Content */}
         <main id="main-content" className="flex-1 p-4 lg:p-6 xl:p-8" role="main" tabIndex={-1}>
-          <div className="max-w-7xl mx-auto animate-fade-in">
+          <div className="max-w-7xl mx-auto animate-fade-in space-y-6">
             {children}
+            <footer className="pt-4 border-t border-border/50">
+              <MedicalDisclaimer compact />
+            </footer>
           </div>
         </main>
       </div>

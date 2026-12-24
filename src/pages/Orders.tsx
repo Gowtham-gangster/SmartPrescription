@@ -78,7 +78,7 @@ export const Orders = () => {
     toast.success(`Parsed ${parsed.length} item(s)`);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!vendor.name || items.length === 0) {
       toast.error('Vendor and at least one item are required');
       return;
@@ -87,22 +87,27 @@ export const Orders = () => {
       id: editing?.id || generateId(),
       userId: user?.id || '',
       vendor,
-      items: items.map(i => {
-        const linked = medicines.find(m => m.name.toLowerCase() === i.name.toLowerCase());
-        return { ...i, medicineId: linked?.id };
+      items: items.map((i) => {
+        const linked = medicines.find((m) => m.name.toLowerCase() === i.name.toLowerCase());
+        return { ...i, medicineId: i.medicineId || linked?.id };
       }),
       createdAt: editing?.createdAt || new Date().toISOString(),
       notes: undefined,
-      delivery
+      delivery,
     };
-    if (editing) {
-      updateOrder(order.id, order);
-      toast.success('Order updated');
-    } else {
-      addOrder(order);
-      toast.success('Order added');
+    try {
+      const exists = editing ? orders.some((o) => o.id === editing.id) : false;
+      if (exists) {
+        await updateOrder(order.id, order);
+        toast.success('Order updated');
+      } else {
+        await addOrder(order);
+        toast.success('Order added');
+      }
+      resetForm();
+    } catch {
+      // Error toast shown by store
     }
-    resetForm();
   };
 
   return (
@@ -237,7 +242,18 @@ export const Orders = () => {
                       <Button variant="outline" onClick={() => { setEditing(order); setVendor(order.vendor); setDelivery(order.delivery); setItems(order.items); }} className={cn(elderlyMode && 'h-12 text-lg')}>
                         <Edit className="mr-2" /> Edit
                       </Button>
-                      <Button variant="destructive" onClick={() => { deleteOrder(order.id); toast.success('Order deleted'); }} className={cn(elderlyMode && 'h-12 text-lg')}>
+                      <Button
+                        variant="destructive"
+                        onClick={async () => {
+                          try {
+                            await deleteOrder(order.id);
+                            toast.success('Order deleted');
+                          } catch {
+                            // Error toast shown by store
+                          }
+                        }}
+                        className={cn(elderlyMode && 'h-12 text-lg')}
+                      >
                         <Trash2 className="mr-2" /> Delete
                       </Button>
                     </div>

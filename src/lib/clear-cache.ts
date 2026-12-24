@@ -2,135 +2,100 @@
  * Utility functions to clear cache and storage data
  */
 
-/**
- * Clear all localStorage data
- */
-export const clearLocalStorage = () => {
+export const clearLocalStorage = (): void => {
   try {
     localStorage.clear();
-    console.log('✅ localStorage cleared');
   } catch (error) {
     console.error('Error clearing localStorage:', error);
   }
 };
 
-/**
- * Clear all sessionStorage data
- */
-export const clearSessionStorage = () => {
+export const clearSessionStorage = (): void => {
   try {
     sessionStorage.clear();
-    console.log('✅ sessionStorage cleared');
   } catch (error) {
     console.error('Error clearing sessionStorage:', error);
   }
 };
 
-/**
- * Clear all browser caches (service worker caches)
- */
-export const clearBrowserCaches = async () => {
+export const clearBrowserCaches = async (): Promise<void> => {
   try {
     if ('caches' in window) {
       const cacheNames = await caches.keys();
-      await Promise.all(cacheNames.map(name => caches.delete(name)));
-      console.log('✅ Browser caches cleared');
+      await Promise.all(cacheNames.map((name) => caches.delete(name)));
     }
   } catch (error) {
     console.error('Error clearing browser caches:', error);
   }
 };
 
-/**
- * Clear IndexedDB databases
- */
-export const clearIndexedDB = async () => {
+export const clearIndexedDB = async (): Promise<void> => {
   try {
-    if ('indexedDB' in window) {
+    if ('indexedDB' in window && typeof indexedDB.databases === 'function') {
       const databases = await indexedDB.databases();
       await Promise.all(
-        databases.map(db => {
+        databases.map((db) => {
           if (db.name) {
-            return new Promise((resolve, reject) => {
-              const request = indexedDB.deleteDatabase(db.name!);
+            return new Promise<boolean>((resolve, reject) => {
+              const request = indexedDB.deleteDatabase(db.name as string);
               request.onsuccess = () => resolve(true);
               request.onerror = () => reject(request.error);
             });
           }
-          return Promise.resolve();
+          return Promise.resolve(true);
         })
       );
-      console.log('✅ IndexedDB cleared');
     }
   } catch (error) {
     console.error('Error clearing IndexedDB:', error);
   }
 };
 
-/**
- * Clear all cookies
- */
-export const clearCookies = () => {
+export const clearCookies = (): void => {
   try {
     const cookies = document.cookie.split(';');
-    cookies.forEach(cookie => {
+    cookies.forEach((cookie) => {
       const [name] = cookie.split('=');
       document.cookie = `${name}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
     });
-    console.log('✅ Cookies cleared');
   } catch (error) {
     console.error('Error clearing cookies:', error);
   }
 };
 
-/**
- * Clear ALL storage and cache data
- * This is a complete cleanup function
- */
-export const clearAllData = async () => {
-  console.log('🧹 Starting complete data cleanup...');
-  
+export const clearAllData = async (): Promise<void> => {
   clearLocalStorage();
   clearSessionStorage();
   clearCookies();
   await clearBrowserCaches();
   await clearIndexedDB();
-  
-  console.log('✅ All data cleared successfully!');
-  console.log('💡 Tip: Refresh the page to see changes');
 };
 
-/**
- * Clear only authentication-related data
- */
-export const clearAuthData = () => {
+export const clearAuthData = (): void => {
   try {
-    // Clear JWT token
-    localStorage.removeItem('auth_token');
-    
-    // Clear session restoration flag
-    sessionStorage.removeItem('restore_session');
-    
-    // Clear Zustand persisted state
     localStorage.removeItem('medicine-reminder-storage');
-    
-    // Clear old local auth service data (if any)
-    localStorage.removeItem('medreminder_credentials');
-    localStorage.removeItem('medreminder_current_user');
-    
-    console.log('✅ Authentication data cleared');
   } catch (error) {
     console.error('Error clearing auth data:', error);
   }
 };
 
-// Make functions available in browser console for manual clearing
+interface ClearCacheWindow extends Window {
+  clearAllData?: () => Promise<void>;
+  clearAuthData?: () => void;
+  clearLocalStorage?: () => void;
+  clearSessionStorage?: () => void;
+  clearBrowserCaches?: () => Promise<void>;
+  clearIndexedDB?: () => Promise<void>;
+  clearCookies?: () => void;
+}
+
 if (typeof window !== 'undefined') {
-  (window as any).clearAllData = clearAllData;
-  (window as any).clearAuthData = clearAuthData;
-  (window as any).clearLocalStorage = clearLocalStorage;
-  (window as any).clearSessionStorage = clearSessionStorage;
-  (window as any).clearBrowserCaches = clearBrowserCaches;
-  (window as any).clearIndexedDB = clearIndexedDB;
-  (window as any).clearCookies = clearCookies;
+  const win = window as ClearCacheWindow;
+  win.clearAllData = clearAllData;
+  win.clearAuthData = clearAuthData;
+  win.clearLocalStorage = clearLocalStorage;
+  win.clearSessionStorage = clearSessionStorage;
+  win.clearBrowserCaches = clearBrowserCaches;
+  win.clearIndexedDB = clearIndexedDB;
+  win.clearCookies = clearCookies;
 }

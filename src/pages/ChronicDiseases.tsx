@@ -8,6 +8,8 @@ import { GuidelinesDisplay } from '@/components/chronic-diseases/GuidelinesDispl
 import { SavedProfilesList } from '@/components/chronic-diseases/SavedProfilesList';
 import { guidelineGenerator } from '@/services/guideline-generator';
 import { pdfGenerator } from '@/services/pdf-generator';
+import { MedicalDisclaimer } from '@/components/MedicalDisclaimer';
+import { chronicDiseases } from '@/data/chronic-diseases';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Activity, ArrowLeft, List } from 'lucide-react';
@@ -65,23 +67,23 @@ export const ChronicDiseases = () => {
     setCurrentProfile(null);
   };
 
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
     if (!currentProfile) return;
-    
+
     try {
-      // Check if profile already exists
-      const existingProfile = diseaseProfiles.find(p => p.id === currentProfile.id);
-      
+      const existingProfile = diseaseProfiles.find((p) => p.id === currentProfile.id);
+
       if (existingProfile) {
-        updateDiseaseProfile(currentProfile.id, currentProfile);
+        const updated = await updateDiseaseProfile(currentProfile.id, currentProfile);
+        setCurrentProfile(updated);
         toast.success('Profile updated successfully!');
       } else {
-        addDiseaseProfile(currentProfile);
+        const created = await addDiseaseProfile(currentProfile);
+        setCurrentProfile(created);
         toast.success('Profile saved successfully!');
       }
-    } catch (error) {
-      console.error('Error saving profile:', error);
-      toast.error('Failed to save profile. Please try again.');
+    } catch {
+      // Error toast already shown by store
     }
   };
 
@@ -150,13 +152,12 @@ export const ChronicDiseases = () => {
     setCurrentView('form');
   };
 
-  const handleDeleteProfile = (profileId: string) => {
+  const handleDeleteProfile = async (profileId: string) => {
     try {
-      deleteDiseaseProfile(profileId);
+      await deleteDiseaseProfile(profileId);
       toast.success('Profile deleted successfully!');
-    } catch (error) {
-      console.error('Error deleting profile:', error);
-      toast.error('Failed to delete profile. Please try again.');
+    } catch {
+      // Error toast already shown by store
     }
   };
 
@@ -210,6 +211,8 @@ export const ChronicDiseases = () => {
         </div>
 
         {/* Loading State */}
+        <MedicalDisclaimer compact />
+
         {isLoading && (
           <div className="flex items-center justify-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
@@ -265,6 +268,3 @@ export const ChronicDiseases = () => {
 };
 
 export default ChronicDiseases;
-
-// Import chronic diseases data for the edit function
-import { chronicDiseases } from '@/data/chronic-diseases';

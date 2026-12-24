@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { voiceModulator, VoiceConfig } from './voice-modulator';
-import { CDSResult } from './fdb';
+import { voiceModulator, type VoiceConfig, type CDSResult } from './voice-modulator';
 
 describe('VoiceModulator', () => {
   describe('Property Tests', () => {

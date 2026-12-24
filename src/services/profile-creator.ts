@@ -1,4 +1,4 @@
-import { DiseaseProfile } from '@/types/chronic-disease';
+import { DiseaseProfile, type Guideline, type Precaution } from '@/types/chronic-disease';
 import { Medicine, Schedule, FrequencyType } from '@/types';
 import { DetectedDisease } from './disease-detector';
 import { ParsedMedication } from './medication-parser';
@@ -192,8 +192,8 @@ class ProfileCreator {
 
   async generateGuidelinesForProfiles(
     profiles: DiseaseProfile[]
-  ): Promise<Map<string, { guidelines: any[]; precautions: any[] }>> {
-    const guidelinesMap = new Map();
+  ): Promise<Map<string, { guidelines: Guideline[]; precautions: Precaution[] }>> {
+    const guidelinesMap = new Map<string, { guidelines: Guideline[]; precautions: Precaution[] }>();
 
     for (const profile of profiles) {
       const guidelines = guidelineGenerator.generateGuidelines(profile);

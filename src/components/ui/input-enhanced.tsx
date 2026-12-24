@@ -27,8 +27,9 @@ export const InputEnhanced = React.forwardRef<HTMLInputElement, InputEnhancedPro
     },
     ref
   ) => {
-    // Generate a unique ID if not provided
-    const inputId = id || React.useId();
+    // Generate a unique ID unconditionally to satisfy Rules of Hooks
+    const generatedId = React.useId();
+    const inputId = id ?? generatedId;
     
     return (
       <div className="w-full">

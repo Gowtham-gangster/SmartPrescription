@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { Upload, Camera, FileText, Loader2 } from 'lucide-react';
-import { ocrService } from '@/services/ocr-service';
-import { diseaseDetector } from '@/services/disease-detector';
-import { medicationParser } from '@/services/medication-parser';
+import { ocrService, type OCRResult } from '@/services/ocr-service';
+import { diseaseDetector, type DetectedDisease } from '@/services/disease-detector';
+import { medicationParser, type ParsedMedication } from '@/services/medication-parser';
 import { medicationMapper } from '@/services/medication-mapper';
 import { profileCreator } from '@/services/profile-creator';
 import { AnalysisResult } from '@/types/prescription-analysis';
@@ -32,15 +32,178 @@ export const PrescriptionAnalysisSection = ({
   const [showSummary, setShowSummary] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
 
-  const handleFileUpload = useCallback(async (file: File) => {
-    setUploadedFile(file);
-    await startAnalysis(file);
-  }, []);
+  const generatePrecautions = useCallback(
+    (diseases: DetectedDisease[], medications: ParsedMedication[]) => {
+      const precautions = [];
+
+      if (diseases.length > 0) {
+        precautions.push({
+          id: 'general-precaution',
+          type: 'info' as const,
+          title: 'Review with Healthcare Provider',
+          description:
+            'This analysis is for informational purposes only. Please review all detected information with your healthcare provider before making any changes to your medication regimen.',
+        });
+      }
+
+      if (medications.length > 3) {
+        precautions.push({
+          id: 'multiple-meds',
+          type: 'warning' as const,
+          title: 'Multiple Medications Detected',
+          description:
+            'You have multiple medications. Be aware of potential drug interactions and take medications as prescribed.',
+        });
+      }
+
+      return precautions;
+    },
+    []
+  );
+
+  const calculateOverallConfidence = useCallback(
+    (
+      ocr: OCRResult,
+      diseases: DetectedDisease[],
+      medications: ParsedMedication[]
+    ) => {
+      const weights = {
+        ocr: 0.3,
+        diseases: 0.4,
+        medications: 0.3,
+      };
+
+      const diseaseConf =
+        diseases.length > 0
+          ? diseases.reduce((sum, d) => sum + d.confidence, 0) / diseases.length
+          : 0;
+
+      const medConf =
+        medications.length > 0
+          ? medications.reduce((sum, m) => sum + m.confidence, 0) / medications.length
+          : 0;
+
+      return (
+        ocr.confidence * weights.ocr +
+        diseaseConf * weights.diseases +
+        medConf * weights.medications
+      );
+    },
+    []
+  );
+
+  const startAnalysis = useCallback(
+    async (file: File) => {
+      setIsAnalyzing(true);
+      setAnalysisProgress(0);
+      setShowSummary(false);
+
+      try {
+        console.log('Starting analysis for file:', file.name);
+
+        // Stage 1: OCR
+        setAnalysisStage('Extracting text from prescription...');
+        setAnalysisProgress(10);
+
+        const ocrResult = await ocrService.extractText(file);
+        setAnalysisProgress(40);
+
+        if (!ocrResult.text || ocrResult.text.trim().length === 0) {
+          toast.error('No text found in image. Please try a clearer image.');
+          setIsAnalyzing(false);
+          return;
+        }
+
+        if (ocrResult.confidence < 0.5) {
+          toast.warning('Low confidence OCR result. Please review carefully.');
+        }
+
+        // Stage 2: Disease Detection
+        setAnalysisStage('Detecting chronic diseases...');
+        setAnalysisProgress(50);
+
+        const detectedDiseases = diseaseDetector.detectDiseases(ocrResult.text);
+        setAnalysisProgress(65);
+
+        // Stage 3: Medication Parsing
+        setAnalysisStage('Parsing medications...');
+        setAnalysisProgress(70);
+
+        const parsedMedications = medicationParser.parseMedications(ocrResult.text);
+        setAnalysisProgress(85);
+
+        // Stage 4: Cross-reference medications with diseases
+        setAnalysisStage('Cross-referencing medications with diseases...');
+        const medicationNames = parsedMedications.map((m) => m.name);
+        const inferredDiseases = medicationMapper.inferDiseasesFromMedications(medicationNames);
+
+        const combinedDiseases = medicationMapper.getCombinedConfidence(
+          detectedDiseases,
+          inferredDiseases
+        );
+        setAnalysisProgress(95);
+
+        // Stage 5: Generate precautions
+        setAnalysisStage('Generating precautions...');
+        const precautions = generatePrecautions(combinedDiseases, parsedMedications);
+        setAnalysisProgress(100);
+
+        const result: AnalysisResult = {
+          id: crypto.randomUUID(),
+          prescriptionId: crypto.randomUUID(),
+          uploadedAt: new Date().toISOString(),
+          ocrResult,
+          detectedDiseases: combinedDiseases,
+          parsedMedications,
+          precautions,
+          confidence: {
+            overall: calculateOverallConfidence(ocrResult, combinedDiseases, parsedMedications),
+            ocr: ocrResult.confidence,
+            diseaseDetection:
+              combinedDiseases.length > 0
+                ? combinedDiseases.reduce((sum, d) => sum + d.confidence, 0) /
+                  combinedDiseases.length
+                : 0,
+            medicationParsing:
+              parsedMedications.length > 0
+                ? parsedMedications.reduce((sum, m) => sum + m.confidence, 0) /
+                  parsedMedications.length
+                : 0,
+          },
+          status: 'pending',
+        };
+
+        setAnalysisResult(result);
+        setShowSummary(true);
+        setAnalysisStage('Analysis complete!');
+
+        toast.success('Prescription analyzed successfully!');
+      } catch (error) {
+        console.error('Analysis failed:', error);
+        const errorMessage =
+          error instanceof Error ? error.message : 'Analysis failed. Please try again.';
+        toast.error(errorMessage);
+        setAnalysisStage('');
+        setAnalysisProgress(0);
+      } finally {
+        setIsAnalyzing(false);
+      }
+    },
+    [generatePrecautions, calculateOverallConfidence]
+  );
+
+  const handleFileUpload = useCallback(
+    async (file: File) => {
+      setUploadedFile(file);
+      await startAnalysis(file);
+    },
+    [startAnalysis]
+  );
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      handleFileUpload(file);
+      void handleFileUpload(file);
     }
   };
 
@@ -48,150 +211,12 @@ export const PrescriptionAnalysisSection = ({
     event.preventDefault();
     const file = event.dataTransfer.files?.[0];
     if (file) {
-      handleFileUpload(file);
+      void handleFileUpload(file);
     }
   };
 
   const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault();
-  };
-
-  const startAnalysis = async (file: File) => {
-    setIsAnalyzing(true);
-    setAnalysisProgress(0);
-    setShowSummary(false);
-
-    try {
-      console.log('Starting analysis for file:', file.name);
-      
-      // Stage 1: OCR
-      setAnalysisStage('Extracting text from prescription...');
-      setAnalysisProgress(10);
-      
-      const ocrResult = await ocrService.extractText(file);
-      setAnalysisProgress(40);
-
-      if (!ocrResult.text || ocrResult.text.trim().length === 0) {
-        toast.error('No text found in image. Please try a clearer image.');
-        setIsAnalyzing(false);
-        return;
-      }
-
-      if (ocrResult.confidence < 0.5) {
-        toast.warning('Low confidence OCR result. Please review carefully.');
-      }
-
-      // Stage 2: Disease Detection
-      setAnalysisStage('Detecting chronic diseases...');
-      setAnalysisProgress(50);
-      
-      const detectedDiseases = diseaseDetector.detectDiseases(ocrResult.text);
-      setAnalysisProgress(65);
-
-      // Stage 3: Medication Parsing
-      setAnalysisStage('Parsing medications...');
-      setAnalysisProgress(70);
-      
-      const parsedMedications = medicationParser.parseMedications(ocrResult.text);
-      setAnalysisProgress(85);
-
-      // Stage 4: Cross-reference medications with diseases
-      setAnalysisStage('Cross-referencing medications with diseases...');
-      const medicationNames = parsedMedications.map(m => m.name);
-      const inferredDiseases = medicationMapper.inferDiseasesFromMedications(medicationNames);
-      
-      // Combine explicit and inferred diseases
-      const combinedDiseases = medicationMapper.getCombinedConfidence(
-        detectedDiseases,
-        inferredDiseases
-      );
-      setAnalysisProgress(95);
-
-      // Stage 5: Generate precautions (simplified for now)
-      setAnalysisStage('Generating precautions...');
-      const precautions = generatePrecautions(combinedDiseases, parsedMedications);
-      setAnalysisProgress(100);
-
-      // Create analysis result
-      const result: AnalysisResult = {
-        id: Math.random().toString(36).substring(2, 11),
-        prescriptionId: Math.random().toString(36).substring(2, 11),
-        uploadedAt: new Date().toISOString(),
-        ocrResult,
-        detectedDiseases: combinedDiseases,
-        parsedMedications,
-        precautions,
-        confidence: {
-          overall: calculateOverallConfidence(ocrResult, combinedDiseases, parsedMedications),
-          ocr: ocrResult.confidence,
-          diseaseDetection: combinedDiseases.length > 0 
-            ? combinedDiseases.reduce((sum, d) => sum + d.confidence, 0) / combinedDiseases.length 
-            : 0,
-          medicationParsing: parsedMedications.length > 0
-            ? parsedMedications.reduce((sum, m) => sum + m.confidence, 0) / parsedMedications.length
-            : 0,
-        },
-        status: 'pending',
-      };
-
-      setAnalysisResult(result);
-      setShowSummary(true);
-      setAnalysisStage('Analysis complete!');
-      
-      toast.success('Prescription analyzed successfully!');
-    } catch (error) {
-      console.error('Analysis failed:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Analysis failed. Please try again.';
-      toast.error(errorMessage);
-      setAnalysisStage('');
-      setAnalysisProgress(0);
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
-
-  const generatePrecautions = (diseases: any[], medications: any[]) => {
-    const precautions = [];
-
-    // Add general precaution
-    if (diseases.length > 0) {
-      precautions.push({
-        id: 'general-precaution',
-        type: 'info' as const,
-        title: 'Review with Healthcare Provider',
-        description: 'This analysis is for informational purposes only. Please review all detected information with your healthcare provider before making any changes to your medication regimen.',
-      });
-    }
-
-    // Add medication-specific precautions
-    if (medications.length > 3) {
-      precautions.push({
-        id: 'multiple-meds',
-        type: 'warning' as const,
-        title: 'Multiple Medications Detected',
-        description: 'You have multiple medications. Be aware of potential drug interactions and take medications as prescribed.',
-      });
-    }
-
-    return precautions;
-  };
-
-  const calculateOverallConfidence = (ocr: any, diseases: any[], medications: any[]) => {
-    const weights = {
-      ocr: 0.3,
-      diseases: 0.4,
-      medications: 0.3,
-    };
-
-    const diseaseConf = diseases.length > 0
-      ? diseases.reduce((sum, d) => sum + d.confidence, 0) / diseases.length
-      : 0;
-
-    const medConf = medications.length > 0
-      ? medications.reduce((sum, m) => sum + m.confidence, 0) / medications.length
-      : 0;
-
-    return (ocr.confidence * weights.ocr) + (diseaseConf * weights.diseases) + (medConf * weights.medications);
   };
 
   const handleConfirm = async () => {

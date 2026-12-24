@@ -1,231 +1,96 @@
-# 💊 MedReminder Pro
+# SmartPrescription
 
-A comprehensive medication reminder and management system with OCR prescription scanning, voice reminders, chronic disease management, and telemedicine integration.
+A full-stack medication reminder and prescription management web app built with **React 18**, **TypeScript**, **Vite**, **Tailwind CSS / Radix UI**, **Zustand**, and **Supabase** (Postgres, Auth, Row Level Security, and private Storage).
 
-## ✨ Features
+> **Medical Disclaimer:** SmartPrescription is for informational and reminder purposes only and is **not medical advice**. OCR prescription extraction can be inaccurate — always verify every extracted medicine name, strength, frequency, and instruction against your physical prescription before saving. Always consult a qualified healthcare professional before starting, stopping, or changing any medication.
 
-### Core Features
-- 📝 **Medicine Management** - Add, edit, and track medications
-- ⏰ **Smart Reminders** - Customizable medication schedules
-- 📊 **Dashboard** - Visual overview of today's medications and adherence
-- 📜 **Dose History** - Complete medication intake tracking
-- 🔔 **Notifications** - Real-time reminders for medications
+## Features
 
-### Advanced Features
-- 📸 **OCR Prescription Scanning** - Extract medication details from prescription images
-- 🎤 **Voice Reminders** - Audio notifications for elderly users
-- 🏥 **Chronic Disease Management** - Track and manage chronic conditions
-- 📋 **Personalized Guidelines** - Generate PDF health guidelines
-- 🛒 **Medicine Ordering** - Order medications from multiple vendors
-- 👨‍⚕️ **Video Consultation** - Book appointments with doctors
-- 👥 **Caregiver Support** - Share medication schedules with caregivers
+- **Authentication & Profiles** — Sign up, sign in, sign out, session restore via `onAuthStateChange`, password reset, and editable profile settings (role cannot be self-modified).
+- **Medicines & Schedules** — Add, edit, delete, and track stock counts, refill thresholds, color tags, custom schedules, and safety limits.
+- **Today's Doses & History** — Mark doses as taken/skipped/missed, automatic stock decrement, refill warnings, dose history filtering, and 7-day adherence stats.
+- **Notifications & Voice Reminders** — In-app notifications persisted in Supabase, browser Notification API alerts, and Web Speech API voice reminders + prescription voice player.
+- **OCR Prescription Upload** — Client-side Tesseract.js / PDF.js extraction with editable review before saving. Uploaded files are stored in a **private** Supabase Storage bucket (`prescriptions`) under `<user_id>/` with 10 MB / MIME limits and signed URLs.
+- **Chronic Disease Profiles** — Create, edit, delete disease profiles and download generated PDF guidelines.
+- **Caregiver Linking** — Patients receive a unique 8-character invite code. Caregivers link via a rate-limited `SECURITY DEFINER` Postgres function (`link_caregiver_by_invite_code`) and get **read-only** access to linked patients' medicines, schedules, and dose logs. Either side can remove the link.
+- **Orders Tracking** — Track medication orders in Supabase and automatically update linked medicine stock counts.
+- **Video Consultation Appointments** — Persist demo appointments in Supabase and generate Jitsi Meet demo room links.
+- **Accessibility** — Elderly mode (larger text and touch targets), dark theme, keyboard navigation, and responsive desktop/tablet/mobile layouts.
 
-### Accessibility
-- ♿ **Elderly Mode** - Larger fonts and touch targets
-- ⌨️ **Keyboard Navigation** - Full keyboard accessibility
-- 🎨 **High Contrast** - WCAG 2.1 AA compliant
-- 📱 **Responsive Design** - Works on mobile, tablet, and desktop
+## Sample Data & Known Limits
 
-## 🚀 Tech Stack
+- **Sample Doctor Directory** (`src/data/doctors.ts`): Doctor names, ratings, fees, and contact info on the Video Consultation page are static sample data. Booking stores an appointment row in Supabase with a Jitsi demo room link; no real doctor booking, billing, or payments occur.
+- **Sample Medicine Store** (`src/data/vendors.ts`): Pharmacy vendor listings, prices, delivery times, and ratings are static sample data with external links only. No real payments or pharmacy fulfillment happen in this app.
+- **External Integrations** (`/integrations`): Truepill, FDB, Surescripts, and Twilio integrations are **not configured** because they require server-side credentials (e.g., Supabase Edge Functions).
+- **Browser Reminders & Voice**: Dose reminder notifications and speech synthesis operate inside the browser session (no background push service or SMS gateway configured).
+- **EmailJS Notifications**: Optional client-side email notifications use EmailJS if enabled in Settings.
 
-### Frontend
-- **React** 18.3.1 + **TypeScript** 5.8.3
-- **Vite** - Fast build tool
-- **Tailwind CSS** - Utility-first styling
-- **Radix UI** - Accessible components
-- **Zustand** - State management
-- **TanStack Query** - Server state
-- **Framer Motion** - Animations
-- **Tesseract.js** - OCR processing
-- **jsPDF** - PDF generation
+## Tech Stack
 
-### Backend
-- **Node.js** + **Express** 4.18.2
-- **MySQL2** - Database
-- **JWT** - Authentication
-- **bcrypt** - Password hashing
+- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, Radix UI, Zustand, TanStack Query, Framer Motion, Tesseract.js, PDF.js, jsPDF
+- **Backend:** Supabase (PostgreSQL, Auth, Row Level Security, Storage, PL/pgSQL RPC)
+- **Testing:** Vitest, Testing Library, fast-check
+- **Hosting:** Vercel (`vercel.json` SPA rewrites)
 
-### Testing
-- **Vitest** - Unit testing
-- **Testing Library** - React testing
-- **fast-check** - Property-based testing
+## Getting Started
 
-## 📦 Installation
-
-### Prerequisites
-- Node.js 16+ and npm
-- MySQL 8.0+
-
-### Local Development
-
-1. **Clone the repository**
+### 1. Clone and install
 ```bash
 git clone https://github.com/Gowtham-gangster/WebReminder.git
 cd WebReminder
-```
-
-2. **Install frontend dependencies**
-```bash
 npm install
 ```
 
-3. **Install backend dependencies**
-```bash
-cd server
-npm install
-cd ..
-```
+### 2. Configure Supabase
+1. Create a new project at [supabase.com](https://supabase.com).
+2. Apply the database migration in [`supabase/migrations/20261224000001_initial_schema.sql`](supabase/migrations/20261224000001_initial_schema.sql) using either:
+   - **Supabase CLI:**
+     ```bash
+     npx supabase link --project-ref <your-project-ref>
+     npx supabase db push
+     ```
+   - **SQL Editor:** Paste and run the contents of `20261224000001_initial_schema.sql` in the Supabase Dashboard.
+3. Verify the private Storage bucket `prescriptions` exists (created automatically by the migration) with 10 MB limit and MIME types `image/jpeg`, `image/png`, `image/webp`, `application/pdf`.
+4. (Optional) Regenerate TypeScript types:
+   ```bash
+   npx supabase gen types typescript --project-id <your-project-ref> > src/types/database.ts
+   ```
 
-4. **Configure environment variables**
-
-Frontend `.env`:
+### 3. Environment variables
+Copy `.env.example` to `.env.local` and fill in your **public** Supabase credentials:
 ```env
-VITE_API_BASE_URL=http://localhost:3001
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-public-key
 ```
+> **Never** put a `service_role` key or any private secret in frontend code or commit `.env.local`.
 
-Backend `server/.env`:
-```env
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=your_password
-DB_NAME=medreminder
-PORT=3001
-JWT_SECRET=your_secret_key
-```
-
-5. **Initialize database**
-```bash
-# Connect to MySQL and run:
-mysql -u root -p < server/database/schema.sql
-```
-
-6. **Start the servers**
-
-Terminal 1 (Backend):
-```bash
-cd server
-npm start
-```
-
-Terminal 2 (Frontend):
+### 4. Run locally
 ```bash
 npm run dev
 ```
 
-7. **Open the app**
-- Frontend: http://localhost:8080
-- Backend: http://localhost:3001
+## Scripts
 
-## 🌐 Deployment
+| Command | Description |
+|---|---|
+| `npm run dev` | Start Vite dev server (`http://localhost:8080`) |
+| `npm run build` | Production build to `dist/` |
+| `npx tsc -p tsconfig.app.json --noEmit` | TypeScript check |
+| `npx eslint .` | ESLint check |
+| `npm run test:run` | Run unit & component tests with Vitest |
+| `npm run test:rls` | Run live Supabase RLS integration tests (`tests/rls.test.ts`) |
 
-### Quick Deployment (Vercel + Render)
+## Security Architecture
 
-See detailed guides:
-- **Quick Start**: `DEPLOYMENT_QUICK_START.md` (30 minutes)
-- **Complete Guide**: `VERCEL_RENDER_DEPLOYMENT.md` (detailed)
+- Row Level Security (RLS) is enabled on every table: `profiles`, `medicines`, `schedules`, `dose_logs`, `disease_profiles`, `prescriptions`, `notifications`, `caregiver_links`, `caregiver_link_attempts`, `orders`, and `appointments`.
+- `schedules` policies check ownership through their parent `medicines` row.
+- `profiles` prevents users from changing their own `role` via a `BEFORE UPDATE` trigger.
+- `caregiver_links` forbids direct `INSERT`; linking only succeeds through `public.link_caregiver_by_invite_code(text)` (`SECURITY DEFINER`, fixed `search_path`, max 5 attempts per 15 minutes per user).
+- Linked caregivers receive `SELECT`-only access to that patient's `medicines`, `schedules`, and `dose_logs`.
+- Prescription files live in a private bucket scoped by `(storage.foldername(name))[1] = auth.uid()::text` and are accessed via short-lived signed URLs.
 
-**Frontend → Vercel**
-```bash
-vercel
-```
+## Deployment (Vercel)
 
-**Backend → Render**
-1. Create MySQL database on Render
-2. Deploy backend service
-3. Add environment variables
-4. Initialize database schema
-
-## 🧪 Testing
-
-```bash
-# Run all tests
-npm test
-
-# Run tests with UI
-npm run test:ui
-
-# Run tests in watch mode
-npm test -- --watch
-```
-
-## 📁 Project Structure
-
-```
-WebReminder/
-├── src/                          # Frontend source
-│   ├── components/               # React components
-│   │   ├── ui/                   # Enhanced UI components
-│   │   ├── dashboard/            # Dashboard components
-│   │   ├── medicines/            # Medicine components
-│   │   └── ...
-│   ├── pages/                    # Page components
-│   ├── services/                 # API services
-│   ├── store/                    # State management
-│   ├── lib/                      # Utilities
-│   ├── styles/                   # Design system
-│   └── test/                     # Test files
-├── server/                       # Backend source
-│   ├── routes/                   # API routes
-│   ├── models/                   # Database models
-│   ├── middleware/               # Express middleware
-│   ├── config/                   # Configuration
-│   └── database/                 # Database schema
-├── public/                       # Static assets
-└── .kiro/specs/                  # Feature specifications
-```
-
-## 🎨 Design System
-
-- **Theme**: Futuristic dark neon with glassmorphism
-- **Colors**: Cyan, Violet, Magenta accents
-- **Typography**: Inter font family
-- **Spacing**: Consistent 8px grid system
-- **Animations**: Smooth 200ms transitions
-
-## 🔒 Security
-
-- JWT-based authentication
-- Password hashing with bcrypt
-- CORS protection
-- Input validation
-- SQL injection prevention
-- XSS protection
-
-## 📊 Browser Support
-
-- Chrome 90+
-- Firefox 88+
-- Safari 14+
-- Edge 90+
-- Mobile browsers (iOS Safari 14+, Chrome Mobile 90+)
-
-## 🤝 Contributing
-
-Contributions are welcome! Please follow these steps:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## 📝 License
-
-This project is licensed under the MIT License.
-
-## 👨‍💻 Author
-
-**Gowtham**
-- GitHub: [@Gowtham-gangster](https://github.com/Gowtham-gangster)
-
-## 🙏 Acknowledgments
-
-- Radix UI for accessible components
-- Tailwind CSS for styling system
-- Tesseract.js for OCR capabilities
-- All open-source contributors
-
----
-
-**Made with ❤️ for better medication management**
+1. Import `https://github.com/Gowtham-gangster/WebReminder.git` into Vercel.
+2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel Project Settings → Environment Variables.
+3. `vercel.json` is configured with SPA rewrites to `/index.html`.

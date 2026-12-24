@@ -1,11 +1,11 @@
-import type { Appointment, AppointmentBooking, Doctor } from '@/types/appointment';
 import { doctors } from '@/data/doctors';
-
-const APPOINTMENTS_KEY = 'medreminder_appointments';
+import { requireAuthenticatedUserId, supabase } from '@/lib/supabase';
+import type { Appointment, AppointmentBooking, Doctor } from '@/types/appointment';
+import { mapAppointmentRow, type AppointmentRow } from './api/mappers';
 
 class AppointmentService {
   /**
-   * Get all doctors
+   * Get all sample doctors (static catalog — labeled as sample data in the UI)
    */
   getDoctors(): Doctor[] {
     return doctors;
@@ -15,7 +15,7 @@ class AppointmentService {
    * Get doctor by ID
    */
   getDoctor(id: string): Doctor | undefined {
-    return doctors.find(d => d.id === id);
+    return doctors.find((d) => d.id === id);
   }
 
   /**
@@ -24,35 +24,44 @@ class AppointmentService {
   searchDoctors(query: string): Doctor[] {
     const lowerQuery = query.toLowerCase();
     return doctors.filter(
-      d =>
+      (d) =>
         d.name.toLowerCase().includes(lowerQuery) ||
         d.specialty.toLowerCase().includes(lowerQuery)
     );
   }
 
   /**
-   * Get all appointments for a user
+   * Get all appointments for the authenticated user from Supabase
    */
-  getAppointments(userId: string): Appointment[] {
-    try {
-      const stored = localStorage.getItem(APPOINTMENTS_KEY);
-      const all: Appointment[] = stored ? JSON.parse(stored) : [];
-      return all.filter(a => a.patientId === userId);
-    } catch {
-      return [];
+  async getAppointments(): Promise<Appointment[]> {
+    const userId = await requireAuthenticatedUserId();
+    const { data, error } = await supabase
+      .from('appointments')
+      .select('*')
+      .eq('patient_id', userId)
+      .order('scheduled_date', { ascending: true });
+
+    if (error) {
+      throw new Error(error.message);
     }
+
+    return (data as AppointmentRow[]).map(mapAppointmentRow);
   }
 
   /**
    * Get upcoming appointments
    */
-  getUpcomingAppointments(userId: string): Appointment[] {
-    const appointments = this.getAppointments(userId);
+  async getUpcomingAppointments(): Promise<Appointment[]> {
+    const appointments = await this.getAppointments();
     const now = new Date();
     return appointments
-      .filter(a => {
+      .filter((a) => {
         const appointmentDate = new Date(`${a.scheduledDate}T${a.scheduledTime}`);
-        return appointmentDate > now && a.status !== 'cancelled' && a.status !== 'completed';
+        return (
+          appointmentDate > now &&
+          a.status !== 'cancelled' &&
+          a.status !== 'completed'
+        );
       })
       .sort((a, b) => {
         const dateA = new Date(`${a.scheduledDate}T${a.scheduledTime}`);
@@ -62,183 +71,180 @@ class AppointmentService {
   }
 
   /**
-   * Book an appointment
+   * Book an appointment in Supabase (uses a Jitsi demo room link; no real payment or clinic booking)
    */
-  bookAppointment(userId: string, booking: AppointmentBooking): Appointment {
+  async bookAppointment(booking: AppointmentBooking): Promise<Appointment> {
+    const userId = await requireAuthenticatedUserId();
     const doctor = this.getDoctor(booking.doctorId);
     if (!doctor) {
       throw new Error('Doctor not found');
     }
 
-    // Generate meeting URL (in production, this would be from a real video service)
-    const meetingId = Math.random().toString(36).substring(2, 15);
-    const meetingUrl = `https://meet.jit.si/medreminder-${meetingId}`;
+    const meetingId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+    const meetingUrl = `https://meet.jit.si/smartprescription-${meetingId}`;
 
-    const appointment: Appointment = {
-      id: `apt-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
-      patientId: userId,
-      doctorId: booking.doctorId,
-      doctor,
-      scheduledDate: booking.date,
-      scheduledTime: booking.time,
-      duration: 30,
-      reason: booking.reason,
-      status: 'scheduled',
-      meetingUrl,
-      createdAt: new Date().toISOString(),
-    };
+    const { data, error } = await supabase
+      .from('appointments')
+      .insert({
+        patient_id: userId,
+        doctor_id: booking.doctorId,
+        doctor,
+        scheduled_date: booking.date,
+        scheduled_time: booking.time,
+        duration: 30,
+        reason: booking.reason,
+        symptoms: booking.symptoms ?? null,
+        status: 'scheduled',
+        meeting_url: meetingUrl,
+      })
+      .select('*')
+      .single();
 
-    // Save to localStorage
-    try {
-      const stored = localStorage.getItem(APPOINTMENTS_KEY);
-      const all: Appointment[] = stored ? JSON.parse(stored) : [];
-      all.push(appointment);
-      localStorage.setItem(APPOINTMENTS_KEY, JSON.stringify(all));
-    } catch (error) {
-      console.error('Failed to save appointment:', error);
-      throw new Error('Failed to book appointment');
+    if (error || !data) {
+      throw new Error(error?.message || 'Failed to book appointment');
     }
 
-    return appointment;
+    return mapAppointmentRow(data as AppointmentRow);
   }
 
   /**
    * Cancel an appointment
    */
-  cancelAppointment(appointmentId: string): void {
-    try {
-      const stored = localStorage.getItem(APPOINTMENTS_KEY);
-      const all: Appointment[] = stored ? JSON.parse(stored) : [];
-      const updated = all.map(a =>
-        a.id === appointmentId ? { ...a, status: 'cancelled' as const } : a
-      );
-      localStorage.setItem(APPOINTMENTS_KEY, JSON.stringify(updated));
-    } catch (error) {
-      console.error('Failed to cancel appointment:', error);
-      throw new Error('Failed to cancel appointment');
-    }
+  async cancelAppointment(appointmentId: string): Promise<Appointment> {
+    return this.updateAppointmentStatus(appointmentId, 'cancelled');
   }
 
   /**
    * Update appointment status
    */
-  updateAppointmentStatus(appointmentId: string, status: Appointment['status']): void {
-    try {
-      const stored = localStorage.getItem(APPOINTMENTS_KEY);
-      const all: Appointment[] = stored ? JSON.parse(stored) : [];
-      const updated = all.map(a => (a.id === appointmentId ? { ...a, status } : a));
-      localStorage.setItem(APPOINTMENTS_KEY, JSON.stringify(updated));
-    } catch (error) {
-      console.error('Failed to update appointment:', error);
-      throw new Error('Failed to update appointment');
+  async updateAppointmentStatus(
+    appointmentId: string,
+    status: Appointment['status']
+  ): Promise<Appointment> {
+    const { data, error } = await supabase
+      .from('appointments')
+      .update({ status })
+      .eq('id', appointmentId)
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message || 'Failed to update appointment');
     }
+
+    return mapAppointmentRow(data as AppointmentRow);
   }
 
   /**
    * Get appointment by ID
    */
-  getAppointment(appointmentId: string): Appointment | undefined {
-    try {
-      const stored = localStorage.getItem(APPOINTMENTS_KEY);
-      const all: Appointment[] = stored ? JSON.parse(stored) : [];
-      return all.find(a => a.id === appointmentId);
-    } catch {
-      return undefined;
+  async getAppointment(appointmentId: string): Promise<Appointment | undefined> {
+    const { data, error } = await supabase
+      .from('appointments')
+      .select('*')
+      .eq('id', appointmentId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(error.message);
     }
+
+    return data ? mapAppointmentRow(data as AppointmentRow) : undefined;
   }
 
   /**
-   * Create instant consultation
+   * Create instant consultation demo room in Supabase
    */
-  createInstantConsultation(userId: string, doctorId: string, reason: string): Appointment {
+  async createInstantConsultation(
+    doctorId: string,
+    reason: string
+  ): Promise<Appointment> {
+    const userId = await requireAuthenticatedUserId();
     const doctor = this.getDoctor(doctorId);
     if (!doctor) {
       throw new Error('Doctor not found');
     }
 
-    // Generate meeting URL
-    const meetingId = Math.random().toString(36).substring(2, 15);
-    const meetingUrl = `https://meet.jit.si/medreminder-instant-${meetingId}`;
-
+    const meetingId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+    const meetingUrl = `https://meet.jit.si/smartprescription-instant-${meetingId}`;
     const now = new Date();
-    const appointment: Appointment = {
-      id: `apt-instant-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
-      patientId: userId,
-      doctorId,
-      doctor,
-      scheduledDate: now.toISOString().split('T')[0],
-      scheduledTime: now.toTimeString().substring(0, 5),
-      duration: 30,
-      reason,
-      status: 'in-progress',
-      meetingUrl,
-      isInstant: true,
-      linkSentToDoctor: false,
-      createdAt: now.toISOString(),
-    };
 
-    // Save to localStorage
-    try {
-      const stored = localStorage.getItem(APPOINTMENTS_KEY);
-      const all: Appointment[] = stored ? JSON.parse(stored) : [];
-      all.push(appointment);
-      localStorage.setItem(APPOINTMENTS_KEY, JSON.stringify(all));
-    } catch (error) {
-      console.error('Failed to save instant consultation:', error);
-      throw new Error('Failed to create instant consultation');
+    const { data, error } = await supabase
+      .from('appointments')
+      .insert({
+        patient_id: userId,
+        doctor_id: doctorId,
+        doctor,
+        scheduled_date: now.toISOString().split('T')[0],
+        scheduled_time: now.toTimeString().substring(0, 5),
+        duration: 30,
+        reason,
+        status: 'in-progress',
+        meeting_url: meetingUrl,
+        is_instant: true,
+        link_sent_to_doctor: false,
+      })
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      throw new Error(error?.message || 'Failed to create instant consultation');
     }
 
-    return appointment;
+    return mapAppointmentRow(data as AppointmentRow);
   }
 
   /**
-   * Share meeting link with doctor
+   * Copy meeting link to clipboard and flag link_sent_to_doctor in Supabase
    */
-  shareMeetingLink(appointmentId: string): { success: boolean; message: string } {
+  async shareMeetingLink(
+    appointmentId: string
+  ): Promise<{ success: boolean; message: string }> {
     try {
-      const appointment = this.getAppointment(appointmentId);
+      const appointment = await this.getAppointment(appointmentId);
       if (!appointment) {
         return { success: false, message: 'Appointment not found' };
       }
-
       if (!appointment.meetingUrl) {
         return { success: false, message: 'No meeting URL available' };
       }
 
-      // In production, this would send via SMS/Email/WhatsApp
-      // For now, we'll copy to clipboard and show instructions
       const doctor = appointment.doctor;
-      const message = `
-Meeting Link for ${doctor.name}:
-${appointment.meetingUrl}
+      const message = [
+        `Demo Video Room Link for ${doctor.name}:`,
+        appointment.meetingUrl,
+        `Reason: ${appointment.reason}`,
+        `Time: ${appointment.scheduledDate} at ${appointment.scheduledTime}`,
+        doctor.phone ? `Sample Phone: ${doctor.phone}` : '',
+        doctor.email ? `Sample Email: ${doctor.email}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
 
-Patient: ${appointment.reason}
-Time: ${appointment.scheduledDate} at ${appointment.scheduledTime}
-
-${doctor.phone ? `Doctor's Phone: ${doctor.phone}` : ''}
-${doctor.email ? `Doctor's Email: ${doctor.email}` : ''}
-      `.trim();
-
-      // Copy to clipboard
       if (navigator.clipboard) {
-        navigator.clipboard.writeText(message);
+        await navigator.clipboard.writeText(message);
       }
 
-      // Mark as sent
-      const stored = localStorage.getItem(APPOINTMENTS_KEY);
-      const all: Appointment[] = stored ? JSON.parse(stored) : [];
-      const updated = all.map(a =>
-        a.id === appointmentId ? { ...a, linkSentToDoctor: true } : a
-      );
-      localStorage.setItem(APPOINTMENTS_KEY, JSON.stringify(updated));
+      const { error } = await supabase
+        .from('appointments')
+        .update({ link_sent_to_doctor: true })
+        .eq('id', appointmentId);
+
+      if (error) {
+        throw new Error(error.message);
+      }
 
       return {
         success: true,
-        message: 'Meeting link copied! Share it with the doctor via phone/email/WhatsApp.',
+        message: 'Meeting link copied to clipboard.',
       };
     } catch (error) {
       console.error('Failed to share meeting link:', error);
-      return { success: false, message: 'Failed to share meeting link' };
+      return {
+        success: false,
+        message:
+          error instanceof Error ? error.message : 'Failed to share meeting link',
+      };
     }
   }
 }

@@ -15,7 +15,7 @@ export interface LogContext {
   operation?: string;
   errorCode?: string;
   duration?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 class Logger {
@@ -112,12 +112,16 @@ class Logger {
     this.info(`Auth: ${event}`, { ...context, category: 'auth' });
   }
 
-  authError(event: string, error: any, context?: LogContext): void {
+  authError(event: string, error: unknown, context?: LogContext): void {
+    const errObj =
+      error && typeof error === 'object'
+        ? (error as { code?: string; message?: string })
+        : undefined;
     this.error(`Auth Error: ${event}`, {
       ...context,
       category: 'auth',
-      errorCode: error?.code,
-      errorMessage: error?.message,
+      errorCode: errObj?.code,
+      errorMessage: errObj?.message ?? (error instanceof Error ? error.message : String(error)),
     });
   }
 
@@ -162,7 +166,7 @@ export const logger = new Logger();
 
 // Export convenience functions
 export const logAuthEvent = (event: string, context?: LogContext) => logger.authEvent(event, context);
-export const logAuthError = (event: string, error: any, context?: LogContext) => logger.authError(event, error, context);
+export const logAuthError = (event: string, error: unknown, context?: LogContext) => logger.authError(event, error, context);
 export const logRLSViolation = (table: string, operation: string, context?: LogContext) => logger.rlsViolation(table, operation, context);
 export const logProfileEvent = (event: string, context?: LogContext) => logger.profileEvent(event, context);
 export const logSessionEvent = (event: string, context?: LogContext) => logger.sessionEvent(event, context);

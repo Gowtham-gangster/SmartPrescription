@@ -7,54 +7,72 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { 
-  Users, 
-  Plus, 
-  Link as LinkIcon, 
-  TrendingUp, 
-  AlertTriangle, 
+import {
+  Users,
+  Plus,
+  Link as LinkIcon,
+  TrendingUp,
   Calendar,
-  Trash2
+  Trash2,
+  Pill,
+  RefreshCw,
+  Eye,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { generateId } from '@/services/api';
-import { CaregiverLink } from '@/types';
+import { calculateAdherence, getTodaysDoses } from '@/services/api';
 
 export const Caregiver = () => {
-  const { user, caregiverLinks, addCaregiverLink, removeCaregiverLink, elderlyMode } = useStore();
+  const {
+    caregiverLinks,
+    patientSnapshots,
+    linkCaregiverByInviteCode,
+    loadPatientSnapshot,
+    removeCaregiverLink,
+    elderlyMode,
+  } = useStore();
   const [inviteCode, setInviteCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const [refreshingId, setRefreshingId] = useState<string | null>(null);
+  const [expandedPatientId, setExpandedPatientId] = useState<string | null>(null);
 
   const handleAddPatient = async () => {
-    if (!inviteCode.trim()) {
+    const trimmed = inviteCode.trim().toUpperCase();
+    if (!trimmed) {
       toast.error('Please enter an invite code');
       return;
     }
-    
+
     setLoading(true);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // Add a patient link
-    const link: CaregiverLink = {
-      id: generateId(),
-      caregiverId: user?.id || '',
-      patientId: generateId(),
-      patientName: `Patient ${inviteCode}`,
-      createdAt: new Date().toISOString()
-    };
-    
-    addCaregiverLink(link);
-    setInviteCode('');
-    toast.success('Patient linked successfully!');
-    setLoading(false);
+    try {
+      await linkCaregiverByInviteCode(trimmed);
+      setInviteCode('');
+      toast.success('Patient linked successfully!');
+    } catch {
+      // Error toast is already surfaced by the store
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleRemovePatient = (linkId: string) => {
-    if (confirm('Are you sure you want to unlink this patient?')) {
-      removeCaregiverLink(linkId);
+  const handleRefreshPatient = async (patientId: string) => {
+    setRefreshingId(patientId);
+    try {
+      await loadPatientSnapshot(patientId);
+      toast.success('Patient records refreshed');
+    } catch {
+      // Error toast is already surfaced by the store
+    } finally {
+      setRefreshingId(null);
+    }
+  };
+
+  const handleRemovePatient = async (linkId: string) => {
+    if (!confirm('Are you sure you want to unlink this patient?')) return;
+    try {
+      await removeCaregiverLink(linkId);
       toast.success('Patient unlinked');
+    } catch {
+      // Error toast is already surfaced by the store
     }
   };
 
@@ -67,7 +85,7 @@ export const Caregiver = () => {
             Manage Patients
           </h1>
           <p className={cn('text-muted-foreground', elderlyMode && 'text-lg')}>
-            Monitor medication adherence for your patients
+            View read-only medication schedules and adherence for linked patients
           </p>
         </div>
 
@@ -79,19 +97,20 @@ export const Caregiver = () => {
               Link New Patient
             </CardTitle>
             <CardDescription>
-              Enter the invite code shared by a patient to start monitoring their medications
+              Enter the 8-character invite code shared by a patient from their Settings page (rate-limited for security)
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex gap-3">
+            <div className="flex flex-col sm:flex-row gap-3">
               <div className="flex-1">
                 <Label htmlFor="inviteCode" className="sr-only">Invite Code</Label>
                 <Input
                   id="inviteCode"
                   value={inviteCode}
+                  maxLength={8}
                   onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                  placeholder="Enter invite code (e.g., ABC123XY)"
-                  className={cn('font-mono', elderlyMode && 'h-14 text-lg')}
+                  placeholder="Enter invite code (e.g., AB23CD45)"
+                  className={cn('font-mono tracking-widest', elderlyMode && 'h-14 text-lg')}
                 />
               </div>
               <Button
@@ -100,7 +119,7 @@ export const Caregiver = () => {
                 className={cn('gradient-primary gap-2', elderlyMode && 'h-14 text-lg px-6')}
               >
                 <Plus size={20} />
-                Link Patient
+                {loading ? 'Linking...' : 'Link Patient'}
               </Button>
             </div>
           </CardContent>
@@ -117,8 +136,8 @@ export const Caregiver = () => {
                 No patients linked yet
               </h3>
               <p className={cn('text-muted-foreground max-w-md mx-auto', elderlyMode && 'text-lg')}>
-                Ask your patient to share their invite code from their Settings page, 
-                then enter it above to start monitoring.
+                Ask your patient to share their invite code from their Settings page,
+                then enter it above to monitor their medications (read-only).
               </p>
             </CardContent>
           </Card>
@@ -127,67 +146,174 @@ export const Caregiver = () => {
             <h2 className={cn('font-semibold text-lg', elderlyMode && 'text-xl')}>
               Linked Patients ({caregiverLinks.length})
             </h2>
-            {caregiverLinks.map((link) => (
-              <Card key={link.id} className="shadow-soft">
-                <CardContent className={cn('p-4', elderlyMode && 'p-6')}>
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-full gradient-primary flex items-center justify-center text-xl font-bold text-primary-foreground">
-                      {link.patientName.charAt(0)}
-                    </div>
-                    
-                    <div className="flex-1">
-                      <h3 className={cn('font-semibold text-lg', elderlyMode && 'text-xl')}>
-                        {link.patientName}
-                      </h3>
-                      <p className="text-sm text-muted-foreground">
-                        Linked since {new Date(link.createdAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                    
-                    <div className="flex items-center gap-4">
-                      {/* Patient statistics */}
-                      <div className="hidden md:flex items-center gap-6 text-sm">
+            {caregiverLinks.map((link) => {
+              const snapshot = patientSnapshots[link.patientId];
+              const medicines = snapshot?.medicines ?? [];
+              const schedules = snapshot?.schedules ?? [];
+              const doseLogs = snapshot?.doseLogs ?? [];
+              const adherence = snapshot ? calculateAdherence(doseLogs, 7) : null;
+              const todaysDoses = snapshot
+                ? getTodaysDoses(medicines, schedules, doseLogs)
+                : [];
+              const isExpanded = expandedPatientId === link.patientId;
+
+              return (
+                <Card key={link.id} className="shadow-soft">
+                  <CardContent className={cn('p-4 space-y-4', elderlyMode && 'p-6')}>
+                    <div className="flex flex-wrap items-center gap-4">
+                      <div className="w-14 h-14 rounded-full gradient-primary flex items-center justify-center text-xl font-bold text-primary-foreground">
+                        {link.patientName.charAt(0).toUpperCase()}
+                      </div>
+
+                      <div className="flex-1 min-w-[160px]">
                         <div className="flex items-center gap-2">
-                          <TrendingUp size={16} className="text-success" />
-                          <span>
-                            <span className="font-semibold text-success">85%</span>
-                            <span className="text-muted-foreground ml-1">adherence</span>
-                          </span>
+                          <h3 className={cn('font-semibold text-lg', elderlyMode && 'text-xl')}>
+                            {link.patientName}
+                          </h3>
+                          <Badge variant="outline" className="text-xs gap-1">
+                            <Eye size={12} />
+                            Read-only
+                          </Badge>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Calendar size={16} className="text-primary" />
-                          <span>
-                            <span className="font-semibold">3</span>
-                            <span className="text-muted-foreground ml-1">doses today</span>
-                          </span>
+                        <p className="text-sm text-muted-foreground">
+                          Linked since {new Date(link.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <div className="hidden md:flex items-center gap-5 text-sm">
+                          <div className="flex items-center gap-1.5">
+                            <TrendingUp size={16} className="text-success" />
+                            <span>
+                              <span className="font-semibold text-success">
+                                {adherence !== null ? `${adherence}%` : '—'}
+                              </span>
+                              <span className="text-muted-foreground ml-1">7-day adherence</span>
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Calendar size={16} className="text-primary" />
+                            <span>
+                              <span className="font-semibold">{todaysDoses.length}</span>
+                              <span className="text-muted-foreground ml-1">doses today</span>
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Pill size={16} className="text-violet-400" />
+                            <span>
+                              <span className="font-semibold">{medicines.length}</span>
+                              <span className="text-muted-foreground ml-1">medicines</span>
+                            </span>
+                          </div>
+                        </div>
+
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            setExpandedPatientId(isExpanded ? null : link.patientId)
+                          }
+                        >
+                          {isExpanded ? 'Hide' : 'View'}
+                        </Button>
+
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          disabled={refreshingId === link.patientId}
+                          onClick={() => handleRefreshPatient(link.patientId)}
+                          title="Refresh patient data"
+                        >
+                          <RefreshCw
+                            size={18}
+                            className={cn(refreshingId === link.patientId && 'animate-spin')}
+                          />
+                        </Button>
+
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleRemovePatient(link.id)}
+                          className="text-muted-foreground hover:text-destructive"
+                          title="Unlink patient"
+                        >
+                          <Trash2 size={18} />
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Mobile statistics */}
+                    <div className="md:hidden flex flex-wrap items-center gap-2 text-sm">
+                      <Badge variant="outline" className="gap-1">
+                        <TrendingUp size={12} className="text-success" />
+                        {adherence !== null ? `${adherence}%` : '—'} adherence
+                      </Badge>
+                      <Badge variant="outline" className="gap-1">
+                        <Calendar size={12} />
+                        {todaysDoses.length} doses today
+                      </Badge>
+                      <Badge variant="outline" className="gap-1">
+                        <Pill size={12} />
+                        {medicines.length} medicines
+                      </Badge>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="border-t border-border pt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
+                            Medicines ({medicines.length})
+                          </h4>
+                          {medicines.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">No medicines added yet.</p>
+                          ) : (
+                            <ul className="space-y-2">
+                              {medicines.map((med) => (
+                                <li
+                                  key={med.id}
+                                  className="rounded-lg border border-border p-3 text-sm"
+                                >
+                                  <div className="font-medium">
+                                    {med.name} — {med.strength}
+                                  </div>
+                                  <div className="text-muted-foreground capitalize">
+                                    {med.form} · Stock: {med.stockCount ?? 0}
+                                  </div>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+
+                        <div className="space-y-2">
+                          <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
+                            Today's Doses ({todaysDoses.length})
+                          </h4>
+                          {todaysDoses.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">No doses scheduled today.</p>
+                          ) : (
+                            <ul className="space-y-2">
+                              {todaysDoses.map((dose, idx) => (
+                                <li
+                                  key={`${dose.medicine.id}-${dose.time}-${idx}`}
+                                  className="rounded-lg border border-border p-3 text-sm flex items-center justify-between"
+                                >
+                                  <div>
+                                    <div className="font-medium">{dose.medicine.name}</div>
+                                    <div className="text-muted-foreground">{dose.time}</div>
+                                  </div>
+                                  <Badge variant="outline">{dose.status}</Badge>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
                         </div>
                       </div>
-                      
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleRemovePatient(link.id)}
-                        className="text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 size={18} />
-                      </Button>
-                    </div>
-                  </div>
-                  
-                  {/* Mobile statistics */}
-                  <div className="md:hidden flex items-center gap-4 mt-4 text-sm">
-                    <Badge variant="outline" className="gap-1">
-                      <TrendingUp size={12} className="text-success" />
-                      85% adherence
-                    </Badge>
-                    <Badge variant="outline" className="gap-1">
-                      <Calendar size={12} />
-                      3 doses today
-                    </Badge>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )}
       </div>

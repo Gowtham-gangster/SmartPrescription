@@ -67,10 +67,11 @@ export const supportsBackdropFilter = (): boolean => {
  * Check if touch events are supported
  */
 export const supportsTouchEvents = (): boolean => {
+  const nav = navigator as Navigator & { msMaxTouchPoints?: number };
   return (
     'ontouchstart' in window ||
-    navigator.maxTouchPoints > 0 ||
-    (navigator as any).msMaxTouchPoints > 0
+    nav.maxTouchPoints > 0 ||
+    (nav.msMaxTouchPoints ?? 0) > 0
   );
 };
 

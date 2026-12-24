@@ -14,60 +14,74 @@ export const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
   const validateForm = () => {
     const newErrors: { email?: string; password?: string } = {};
-    
+
     if (!email.trim()) {
       newErrors.email = 'Email is required';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       newErrors.email = 'Please enter a valid email address';
     }
-    
+
     if (!password) {
       newErrors.password = 'Password is required';
     } else if (password.length < 6) {
       newErrors.password = 'Password must be at least 6 characters';
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Clear previous errors
     setErrors({});
-    
-    // Validate form
+
     if (!validateForm()) {
       return;
     }
-    
-    setLoading(true);
 
+    setLoading(true);
     try {
       const response = await authService.login({ email, password });
-      // Set flag to allow session restoration on future page loads
-      sessionStorage.setItem('restore_session', 'true');
-      await login(response.user as any);
+      if (!response.user) {
+        throw new Error('Invalid email or password');
+      }
+      await login(response.user);
       toast.success(`Welcome back, ${response.user.name}!`);
       navigate('/dashboard');
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Invalid email or password';
       console.error('Login error:', error);
-      toast.error(error?.message || 'Invalid email or password');
-      // Set error on password field for failed login
-      setErrors({ password: 'Invalid email or password' });
+      toast.error(message);
+      setErrors({ password: message });
     } finally {
       setLoading(false);
     }
   };
 
+  const handleForgotPassword = async () => {
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setErrors({ email: 'Enter your email address to receive a password reset link' });
+      return;
+    }
+    setResetLoading(true);
+    try {
+      await authService.resetPassword(email);
+      toast.success('Password reset email sent. Check your inbox.');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to send reset email';
+      toast.error(message);
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background-primary flex flex-col">
-      {/* Header */}
       <header className="p-4">
         <Link to="/" className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors">
           <ArrowLeft size={20} />
@@ -77,18 +91,16 @@ export const Login = () => {
 
       <div className="flex-1 flex items-center justify-center p-4">
         <CardEnhanced variant="glass" padding="lg" className="w-full max-w-md">
-          {/* Header */}
           <div className="text-center mb-8">
             <div className="w-16 h-16 bg-gradient-to-r from-violet-600 to-magenta-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-glow">
               <Pill className="text-white" size={32} />
             </div>
             <h1 className="text-3xl font-bold text-white mb-2">Welcome Back</h1>
             <p className="text-gray-400">
-              Sign in to your MedReminder account
+              Sign in to your SmartPrescription account
             </p>
           </div>
 
-          {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-6">
             <InputEnhanced
               label="Email"
@@ -104,19 +116,31 @@ export const Login = () => {
               required
             />
 
-            <InputEnhanced
-              label="Password"
-              type="password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (errors.password) setErrors({ ...errors, password: undefined });
-              }}
-              placeholder="••••••••"
-              leftIcon={<Lock size={20} />}
-              error={errors.password}
-              required
-            />
+            <div className="space-y-2">
+              <InputEnhanced
+                label="Password"
+                type="password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errors.password) setErrors({ ...errors, password: undefined });
+                }}
+                placeholder="••••••••"
+                leftIcon={<Lock size={20} />}
+                error={errors.password}
+                required
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  disabled={resetLoading}
+                  className="text-xs text-violet-400 hover:text-violet-300 transition-colors disabled:opacity-50"
+                >
+                  {resetLoading ? 'Sending reset link...' : 'Forgot password?'}
+                </button>
+              </div>
+            </div>
 
             <ButtonEnhanced
               type="submit"
@@ -129,7 +153,6 @@ export const Login = () => {
             </ButtonEnhanced>
           </form>
 
-          {/* Footer */}
           <div className="mt-6 text-center">
             <p className="text-gray-400">
               Don't have an account?{' '}

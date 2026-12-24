@@ -36,7 +36,7 @@ class DiseaseDetector {
   ): DetectedDisease | null {
     const matchedTerms: string[] = [];
     let totalMatches = 0;
-    let contextSnippets: string[] = [];
+    const contextSnippets: string[] = [];
 
     // Check keywords
     for (const keyword of keywords.keywords) {

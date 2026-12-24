@@ -1,4 +1,14 @@
-import { CDSResult } from './fdb';
+export interface CDSIssue {
+  code: string;
+  severity: 'low' | 'moderate' | 'high';
+  summary: string;
+}
+
+export interface CDSResult {
+  ok: boolean;
+  issues: CDSIssue[];
+  matchedProduct?: { id?: string; name?: string; rxcui?: string };
+}
 
 export interface VoiceConfig {
   voiceId: string;
@@ -22,12 +32,6 @@ export interface ModulationProfile {
 }
 
 export type SeverityLevel = 'none' | 'low' | 'moderate' | 'high' | 'critical';
-
-interface CDSIssue {
-  code: string;
-  severity: 'low' | 'moderate' | 'high';
-  summary: string;
-}
 
 class VoiceModulatorService {
   private readonly modulationProfiles: Record<SeverityLevel, ModulationProfile> = {

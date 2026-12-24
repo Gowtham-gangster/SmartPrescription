@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '@/store/useStore';
 import { getTodaysDoses } from '@/services/api';
 import { PillTag } from '@/components/ui/PillTag';
@@ -30,18 +30,35 @@ export const TodayScheduleList = () => {
   }, []);
 
   const todaysDoses = getTodaysDoses(medicines, schedules, doseLogs);
-  const now = new Date();
-  const currentHour = now.getHours();
+  const firedBrowserAlerts = useRef<Set<string>>(new Set());
 
-  // DISABLED: Automatic notifications temporarily disabled to prevent infinite loop
-  // TODO: Implement proper notification system with better state management
-  // const notificationIndex = useMemo(() => {
-  //   return new Set(notifications.map(n => `${n.type}:${n.medicineId}:${n.createdAt.slice(0, 13)}`));
-  // }, [notifications.length]);
+  // Fire browser Notification reminders (once per dose per session) when enabled
+  useEffect(() => {
+    if (!user?.notificationsEnabled || !user.notificationSettings.doseReminders) return;
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    if (window.Notification.permission !== 'granted') return;
 
-  // useEffect(() => {
-  //   // Notification generation disabled
-  // }, []);
+    const now = new Date();
+    const today = now.toISOString().split('T')[0];
+
+    for (const dose of todaysDoses) {
+      if (dose.status !== 'PENDING') continue;
+      const key = `${today}:${dose.medicine.id}:${dose.time}`;
+      if (firedBrowserAlerts.current.has(key)) continue;
+
+      const [hours, minutes] = dose.time.split(':').map(Number);
+      const doseTime = new Date(today);
+      doseTime.setHours(hours, minutes, 0, 0);
+      const diffMinutes = (doseTime.getTime() - now.getTime()) / (1000 * 60);
+
+      if (diffMinutes <= 5 && diffMinutes >= -15) {
+        firedBrowserAlerts.current.add(key);
+        new window.Notification('Time for your medication', {
+          body: `${dose.medicine.name} (${dose.medicine.strength}) scheduled at ${dose.time}`,
+        });
+      }
+    }
+  }, [todaysDoses, user?.notificationsEnabled, user?.notificationSettings.doseReminders]);
 
   // Group doses by time period
   const groupedDoses = {
@@ -104,45 +121,52 @@ export const TodayScheduleList = () => {
     setSelectedDose({ medicineId, medicineName, scheduledTime, action: 'SKIPPED' });
   };
 
-  const handleConfirmAction = (notes?: string) => {
+  const handleConfirmAction = async (notes?: string) => {
     if (!selectedDose) return;
 
     const today = new Date().toISOString().split('T')[0];
-    logDose(
-      selectedDose.medicineId,
-      `${today}T${selectedDose.scheduledTime}:00`,
-      selectedDose.action,
-      notes
-    );
-    if (selectedDose.action === 'TAKEN') {
-      const schedule = schedules.find(s => s.medicineId === selectedDose.medicineId);
-      if (schedule) {
-        const perIntake = schedule.maxDosePerIntake || Infinity;
-        const perDay = schedule.maxDosePerDay || Infinity;
-        const intakeExceeded = (schedule.dosageAmount || 1) > perIntake;
-        const takenTodayCount = doseLogs.filter(l => l.medicineId === selectedDose.medicineId && l.status === 'TAKEN' && l.scheduledTime.startsWith(today)).length * (schedule.dosageAmount || 1);
-        const dailyExceeded = takenTodayCount > perDay;
-        if (intakeExceeded || dailyExceeded) {
-          addNotification({
-            id: Math.random().toString(36).slice(2),
-            userId: user?.id || '',
-            type: 'CAREGIVER_ALERT',
-            message: `High dose recorded for ${schedule.medicineId}. Please review.`,
-            medicineId: selectedDose.medicineId,
-            createdAt: new Date().toISOString(),
-            read: false
-          });
+    try {
+      await logDose(
+        selectedDose.medicineId,
+        `${today}T${selectedDose.scheduledTime}:00`,
+        selectedDose.action,
+        notes
+      );
+      if (selectedDose.action === 'TAKEN') {
+        const schedule = schedules.find(s => s.medicineId === selectedDose.medicineId);
+        if (schedule) {
+          const perIntake = schedule.maxDosePerIntake || Infinity;
+          const perDay = schedule.maxDosePerDay || Infinity;
+          const intakeExceeded = (schedule.dosageAmount || 1) > perIntake;
+          const takenTodayCount =
+            doseLogs.filter(
+              l =>
+                l.medicineId === selectedDose.medicineId &&
+                l.status === 'TAKEN' &&
+                l.scheduledTime.startsWith(today)
+            ).length * (schedule.dosageAmount || 1);
+          const dailyExceeded = takenTodayCount + (schedule.dosageAmount || 1) > perDay;
+          if (intakeExceeded || dailyExceeded) {
+            await addNotification({
+              id: crypto.randomUUID(),
+              userId: user?.id || '',
+              type: 'CAREGIVER_ALERT',
+              message: `High dose recorded for ${selectedDose.medicineName}. Please review.`,
+              medicineId: selectedDose.medicineId,
+              createdAt: new Date().toISOString(),
+              read: false,
+            });
+          }
         }
       }
+
+      speakConfirmation(selectedDose.action.toLowerCase(), selectedDose.medicineName);
+    } catch {
+      // Error toast is already surfaced by the store
+    } finally {
+      setSelectedDose(null);
+      setWarningMessage(undefined);
     }
-
-    speakConfirmation(
-      selectedDose.action.toLowerCase(),
-      selectedDose.medicineName
-    );
-
-    setSelectedDose(null);
-    setWarningMessage(undefined);
   };
 
   const handleVoiceReminder = (medicineName: string, strength: string, time: string) => {

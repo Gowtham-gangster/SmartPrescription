@@ -1,4 +1,20 @@
+import type { AnalysisResult } from './prescription-analysis';
+
 export type UserRole = "PATIENT" | "CAREGIVER";
+
+export interface NotificationSettings {
+  doseReminders: boolean;
+  missedDoseAlerts: boolean;
+  refillWarnings: boolean;
+  orderNotifications: boolean;
+  emailEnabled: boolean;
+}
+
+export interface EmergencyContact {
+  name: string;
+  phone: string;
+  relationship: string;
+}
 
 export interface User {
   id: string;
@@ -10,27 +26,26 @@ export interface User {
   caregiverInviteCode?: string;
   voiceRemindersEnabled: boolean;
   notificationsEnabled: boolean;
-  notificationSettings?: {
-    doseReminders: boolean;
-    missedDoseAlerts: boolean;
-    refillWarnings: boolean;
-    orderNotifications: boolean;
-    emailEnabled: boolean;
-  };
+  notificationSettings: NotificationSettings;
   // Optional user profile fields
   age?: number;
   phone?: string;
   address?: string;
-  emergencyContact?: {
-    name: string;
-    phone: string;
-    relationship: string;
-  };
+  emergencyContact?: EmergencyContact;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export type MedicineForm = "tablet" | "capsule" | "liquid" | "injection" | "inhaler" | "other";
 export type PillColor = "red" | "blue" | "green" | "yellow" | "purple" | "orange" | "pink" | "teal";
+
+export interface MedicineFrequency {
+  type: FrequencyType;
+  timesPerDay?: number;
+  specificTimes?: string[];
+  interval?: number;
+  instructions?: string;
+}
 
 export interface Medicine {
   id: string;
@@ -47,13 +62,7 @@ export interface Medicine {
   createdAt: string;
   updatedAt?: string;
   // Optional medicine metadata fields
-  frequency?: {
-    type: FrequencyType;
-    timesPerDay?: number;
-    specificTimes?: string[];
-    interval?: number;
-    instructions?: string;
-  };
+  frequency?: MedicineFrequency;
   startDate?: string;
   endDate?: string;
   prescribedBy?: string;
@@ -62,7 +71,13 @@ export interface Medicine {
   sideEffects?: string[];
 }
 
-export type FrequencyType = "DAILY" | "WEEKDAYS" | "CUSTOM_DAYS" | "EVERY_X_DAYS" | "EVERY_X_HOURS" | "AS_NEEDED";
+export type FrequencyType =
+  | "DAILY"
+  | "WEEKDAYS"
+  | "CUSTOM_DAYS"
+  | "EVERY_X_DAYS"
+  | "EVERY_X_HOURS"
+  | "AS_NEEDED";
 
 export interface Schedule {
   id: string;
@@ -78,21 +93,29 @@ export interface Schedule {
   dosageUnit: string;
   maxDosePerDay?: number;
   maxDosePerIntake?: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export type DoseStatus = "PENDING" | "TAKEN" | "MISSED" | "SKIPPED";
 
 export interface DoseLog {
   id: string;
-  odcUserId: string;
+  userId: string;
   medicineId: string;
   scheduledTime: string;
   takenTime?: string;
   status: DoseStatus;
   notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-export type NotificationType = "DOSE_DUE" | "MISSED_DOSE" | "REFILL_WARNING" | "CAREGIVER_ALERT";
+export type NotificationType =
+  | "DOSE_DUE"
+  | "MISSED_DOSE"
+  | "REFILL_WARNING"
+  | "CAREGIVER_ALERT";
 
 export interface Notification {
   id: string;
@@ -109,6 +132,7 @@ export interface CaregiverLink {
   caregiverId: string;
   patientId: string;
   patientName: string;
+  caregiverName?: string;
   createdAt: string;
 }
 
@@ -116,14 +140,18 @@ export interface Prescription {
   id: string;
   userId: string;
   fileName: string;
+  storagePath?: string;
+  fileMimeType?: string;
+  fileSizeBytes?: number;
+  signedUrl?: string;
   uploadedAt: string;
   parsedMedicines: ParsedMedicine[];
   status: "pending" | "processed" | "error";
-  
-  // NEW FIELDS for prescription analysis
-  analysisResult?: any; // AnalysisResult type
-  linkedDiseaseProfiles?: string[]; // Profile IDs
+  analysisResult?: AnalysisResult;
+  linkedDiseaseProfiles?: string[];
   isAnalyzed?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ParsedMedicine {
@@ -171,6 +199,7 @@ export interface Order {
   vendor: OrderVendor;
   items: OrderItem[];
   createdAt: string;
+  updatedAt?: string;
   notes?: string;
   delivery: OrderDelivery;
 }

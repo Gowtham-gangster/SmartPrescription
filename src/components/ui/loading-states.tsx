@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /**
  * SkeletonLoader - Animated placeholder for loading content
  */
-export interface SkeletonLoaderProps extends React.HTMLAttributes<HTMLDivElement> {}
+export type SkeletonLoaderProps = React.HTMLAttributes<HTMLDivElement>;
 
 export const SkeletonLoader = React.forwardRef<HTMLDivElement, SkeletonLoaderProps>(
   ({ className, ...props }, ref) => (

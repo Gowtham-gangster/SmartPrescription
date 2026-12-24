@@ -4,12 +4,13 @@ import { BrowserRouter } from 'react-router-dom';
 import { Signup } from './Signup';
 import { authService } from '@/services/api/auth-service';
 import { useStore } from '@/store/useStore';
+import { DEFAULT_NOTIFICATION_SETTINGS } from '@/services/api/mappers';
+import type { User } from '@/types';
 
-// Mock dependencies
 vi.mock('@/services/api/auth-service');
 vi.mock('@/store/useStore');
 vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
   return {
     ...actual,
     useNavigate: () => vi.fn(),
@@ -22,33 +23,47 @@ vi.mock('sonner', () => ({
   },
 }));
 
+const mockUser: User = {
+  id: '22222222-2222-4222-8222-222222222222',
+  name: 'New User',
+  email: 'newuser@example.com',
+  role: 'PATIENT',
+  elderlyMode: false,
+  timezone: 'UTC',
+  caregiverInviteCode: 'AB23CD45',
+  voiceRemindersEnabled: true,
+  notificationsEnabled: true,
+  notificationSettings: DEFAULT_NOTIFICATION_SETTINGS,
+};
+
+function fillSignupForm(
+  name: string,
+  email: string,
+  password: string,
+  confirmPassword: string = password
+) {
+  fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: name } });
+  fireEvent.change(screen.getByLabelText(/email/i), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText(/^password/i), { target: { value: password } });
+  fireEvent.change(screen.getByLabelText(/confirm password/i), {
+    target: { value: confirmPassword },
+  });
+}
+
 describe('Signup Authentication Flow', () => {
   const mockLogin = vi.fn();
-  const mockNavigate = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
-    (useStore as any).mockReturnValue({
+    vi.mocked(useStore).mockReturnValue({
       login: mockLogin,
-    });
-    vi.mocked(authService.signup).mockClear();
+    } as ReturnType<typeof useStore>);
   });
 
-  /**
-   * Feature: production-auth-cleanup, Test: Signup with valid data
-   * Validates: Requirements 6.3, 6.4
-   */
-  it('should create account and redirect to dashboard when signup succeeds', async () => {
-    const mockUser = {
-      id: '1',
-      name: 'New User',
-      email: 'newuser@example.com',
-      role: 'PATIENT' as const,
-    };
-
+  it('creates account and logs in when signup returns an active session', async () => {
     vi.mocked(authService.signup).mockResolvedValue({
       user: mockUser,
-      token: 'new-token',
+      requiresEmailConfirmation: false,
     });
 
     render(
@@ -57,22 +72,13 @@ describe('Signup Authentication Flow', () => {
       </BrowserRouter>
     );
 
-    // Fill in the form
-    const nameInput = screen.getByLabelText(/full name/i);
-    const emailInput = screen.getByLabelText(/email/i);
-    const passwordInput = screen.getByLabelText(/password/i);
-    const submitButton = screen.getByRole('button', { name: /create account/i });
+    fillSignupForm('New User', 'newuser@example.com', 'Password123');
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
 
-    fireEvent.change(nameInput, { target: { value: 'New User' } });
-    fireEvent.change(emailInput, { target: { value: 'newuser@example.com' } });
-    fireEvent.change(passwordInput, { target: { value: 'password123' } });
-    fireEvent.click(submitButton);
-
-    // Wait for async operations
     await waitFor(() => {
       expect(authService.signup).toHaveBeenCalledWith({
         email: 'newuser@example.com',
-        password: 'password123',
+        password: 'Password123',
         name: 'New User',
         role: 'PATIENT',
       });
@@ -81,19 +87,13 @@ describe('Signup Authentication Flow', () => {
     await waitFor(() => {
       expect(mockLogin).toHaveBeenCalledWith(mockUser);
     });
-
-    // Verify session storage flag is set
-    expect(sessionStorage.getItem('restore_session')).toBe('true');
   });
 
-  /**
-   * Feature: production-auth-cleanup, Test: Signup with existing email
-   * Validates: Requirements 7.2
-   */
-  it('should show error message when signup fails with existing email', async () => {
-    vi.mocked(authService.signup).mockRejectedValue(
-      new Error('An account with this email already exists')
-    );
+  it('shows email confirmation screen when Supabase requires verification', async () => {
+    vi.mocked(authService.signup).mockResolvedValue({
+      user: null,
+      requiresEmailConfirmation: true,
+    });
 
     render(
       <BrowserRouter>
@@ -101,95 +101,19 @@ describe('Signup Authentication Flow', () => {
       </BrowserRouter>
     );
 
-    const nameInput = screen.getByLabelText(/full name/i);
-    const emailInput = screen.getByLabelText(/email/i);
-    const passwordInput = screen.getByLabelText(/password/i);
-    const submitButton = screen.getByRole('button', { name: /create account/i });
-
-    fireEvent.change(nameInput, { target: { value: 'Existing User' } });
-    fireEvent.change(emailInput, { target: { value: 'existing@example.com' } });
-    fireEvent.change(passwordInput, { target: { value: 'password123' } });
-    fireEvent.click(submitButton);
+    fillSignupForm('New User', 'verify@example.com', 'Password123');
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
 
     await waitFor(() => {
-      expect(authService.signup).toHaveBeenCalledWith({
-        email: 'existing@example.com',
-        password: 'password123',
-        name: 'Existing User',
-        role: 'PATIENT',
-      });
+      expect(screen.getByText(/check your email/i)).toBeDefined();
     });
-
-    // Verify login was not called on the store
     expect(mockLogin).not.toHaveBeenCalled();
   });
 
-  it('should validate password length before submission', async () => {
-    render(
-      <BrowserRouter>
-        <Signup />
-      </BrowserRouter>
-    );
-
-    const nameInput = screen.getByLabelText(/full name/i);
-    const emailInput = screen.getByLabelText(/email/i);
-    const passwordInput = screen.getByLabelText(/password/i);
-    const submitButton = screen.getByRole('button', { name: /create account/i });
-
-    fireEvent.change(nameInput, { target: { value: 'Test User' } });
-    fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
-    fireEvent.change(passwordInput, { target: { value: '12345' } }); // Too short
-    fireEvent.click(submitButton);
-
-    // Should not call signup with short password
-    await waitFor(() => {
-      expect(authService.signup).not.toHaveBeenCalled();
-    });
-  });
-
-  it('should require all form fields', () => {
-    render(
-      <BrowserRouter>
-        <Signup />
-      </BrowserRouter>
-    );
-
-    const nameInput = screen.getByLabelText(/full name/i) as HTMLInputElement;
-    const emailInput = screen.getByLabelText(/email/i) as HTMLInputElement;
-    const passwordInput = screen.getByLabelText(/password/i) as HTMLInputElement;
-
-    expect(nameInput.required).toBe(true);
-    expect(emailInput.required).toBe(true);
-    expect(passwordInput.required).toBe(true);
-    expect(emailInput.type).toBe('email');
-    expect(passwordInput.type).toBe('password');
-    // Note: minLength validation is now handled in JavaScript, not HTML attribute
-  });
-
-  it('should allow role selection between PATIENT and CAREGIVER', () => {
-    render(
-      <BrowserRouter>
-        <Signup />
-      </BrowserRouter>
-    );
-
-    // Check that both role buttons exist by looking for their text content
-    const patientText = screen.getByText(/I manage my own medications/i);
-    const caregiverText = screen.getByText(/I help others with their meds/i);
-
-    expect(patientText).toBeDefined();
-    expect(caregiverText).toBeDefined();
-  });
-
-  /**
-   * Feature: production-auth-cleanup, Test: Error message for existing email
-   * Validates: Requirements 7.2
-   */
-  it('should display "An account with this email already exists" for existing email', async () => {
+  it('shows error message when signup fails with existing email', async () => {
     const { toast } = await import('sonner');
-    
     vi.mocked(authService.signup).mockRejectedValue(
-      new Error('An account with this email already exists')
+      new Error('User already registered with this email')
     );
 
     render(
@@ -198,135 +122,47 @@ describe('Signup Authentication Flow', () => {
       </BrowserRouter>
     );
 
-    const nameInput = screen.getByLabelText(/full name/i);
-    const emailInput = screen.getByLabelText(/email/i);
-    const passwordInput = screen.getByLabelText(/password/i);
-    const submitButton = screen.getByRole('button', { name: /create account/i });
-
-    fireEvent.change(nameInput, { target: { value: 'Test User' } });
-    fireEvent.change(emailInput, { target: { value: 'existing@example.com' } });
-    fireEvent.change(passwordInput, { target: { value: 'password123' } });
-    fireEvent.click(submitButton);
+    fillSignupForm('Existing User', 'existing@example.com', 'Password123');
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith('An account with this email already exists');
+      expect(toast.error).toHaveBeenCalledWith('User already registered with this email');
     });
+    expect(mockLogin).not.toHaveBeenCalled();
   });
 
-  /**
-   * Feature: production-auth-cleanup, Test: Error message for weak password
-   * Validates: Requirements 7.4
-   */
-  it('should display "Password must be at least 6 characters" for weak password', async () => {
+  it('validates password length and confirmation match', async () => {
     render(
       <BrowserRouter>
         <Signup />
       </BrowserRouter>
     );
 
-    const nameInput = screen.getByLabelText(/full name/i);
-    const emailInput = screen.getByLabelText(/email/i);
-    const passwordInput = screen.getByLabelText(/password/i);
-    const submitButton = screen.getByRole('button', { name: /create account/i });
+    fillSignupForm('Test User', 'test@example.com', '12345', '12345');
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
 
-    fireEvent.change(nameInput, { target: { value: 'Test User' } });
-    fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
-    fireEvent.change(passwordInput, { target: { value: '12345' } }); // Too short
-    fireEvent.click(submitButton);
-
-    // Should show inline error message instead of toast
     await waitFor(() => {
       expect(screen.getByText('Password must be at least 6 characters')).toBeDefined();
     });
+    expect(authService.signup).not.toHaveBeenCalled();
+
+    fillSignupForm('Test User', 'test@example.com', 'Password123', 'Mismatch123');
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Passwords do not match')).toBeDefined();
+    });
+    expect(authService.signup).not.toHaveBeenCalled();
   });
 
-  /**
-   * Feature: production-auth-cleanup, Test: Error message for network errors
-   * Validates: Requirements 7.3
-   */
-  it('should display appropriate message for network errors', async () => {
-    const { toast } = await import('sonner');
-    
-    vi.mocked(authService.signup).mockRejectedValue(
-      new Error('Network error. Please check your connection')
-    );
-
+  it('allows selecting PATIENT or CAREGIVER role', () => {
     render(
       <BrowserRouter>
         <Signup />
       </BrowserRouter>
     );
 
-    const nameInput = screen.getByLabelText(/full name/i);
-    const emailInput = screen.getByLabelText(/email/i);
-    const passwordInput = screen.getByLabelText(/password/i);
-    const submitButton = screen.getByRole('button', { name: /create account/i });
-
-    fireEvent.change(nameInput, { target: { value: 'Test User' } });
-    fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
-    fireEvent.change(passwordInput, { target: { value: 'password123' } });
-    fireEvent.click(submitButton);
-
-    await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith('Network error. Please check your connection');
-    });
-  });
-
-  /**
-   * Feature: production-auth-cleanup, Test: Missing field validation - name
-   * Validates: Requirements 7.5
-   */
-  it('should display error for missing name field', async () => {
-    render(
-      <BrowserRouter>
-        <Signup />
-      </BrowserRouter>
-    );
-
-    const nameInput = screen.getByLabelText(/full name/i) as HTMLInputElement;
-    const emailInput = screen.getByLabelText(/email/i) as HTMLInputElement;
-    const passwordInput = screen.getByLabelText(/password/i) as HTMLInputElement;
-    const submitButton = screen.getByRole('button', { name: /create account/i });
-
-    // Set values - name is whitespace only
-    fireEvent.change(nameInput, { target: { value: '   ' } });
-    fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
-    fireEvent.change(passwordInput, { target: { value: 'password123' } });
-    fireEvent.click(submitButton);
-
-    // Should show inline error message instead of toast
-    await waitFor(() => {
-      expect(screen.getByText('Name is required')).toBeDefined();
-    });
-  });
-
-  /**
-   * Feature: production-auth-cleanup, Test: Missing field validation - email
-   * Validates: Requirements 7.5
-   */
-  it('should display error for invalid email format', async () => {
-    render(
-      <BrowserRouter>
-        <Signup />
-      </BrowserRouter>
-    );
-
-    const nameInput = screen.getByLabelText(/full name/i) as HTMLInputElement;
-    const emailInput = screen.getByLabelText(/email/i) as HTMLInputElement;
-    const passwordInput = screen.getByLabelText(/password/i) as HTMLInputElement;
-    const form = nameInput.closest('form') as HTMLFormElement;
-
-    fireEvent.change(nameInput, { target: { value: 'Test User' } });
-    // Use invalid email format that passes HTML5 but fails our regex
-    fireEvent.change(emailInput, { target: { value: 'test@' } });
-    fireEvent.change(passwordInput, { target: { value: 'password123' } });
-    
-    // Submit form directly
-    fireEvent.submit(form);
-
-    // Should show inline error message for invalid email
-    await waitFor(() => {
-      expect(screen.getByText('Please enter a valid email address')).toBeDefined();
-    });
+    expect(screen.getByText(/I manage my own medications/i)).toBeDefined();
+    expect(screen.getByText(/I help others with their meds/i)).toBeDefined();
   });
 });

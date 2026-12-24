@@ -1,19 +1,47 @@
+import { useCallback, useEffect, useState } from 'react';
 import { Layout } from '@/components/layout/Layout';
-import { useState } from 'react';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { appointmentService } from '@/services/appointment-service';
 import type { Doctor, Appointment } from '@/types/appointment';
-import { Search, Video, Calendar, Clock, Star, Award, Languages, DollarSign, CheckCircle, XCircle, AlertCircle, ExternalLink, Phone, Mail, MapPin, Share2, Zap } from 'lucide-react';
+import {
+  Search,
+  Video,
+  Calendar,
+  Clock,
+  Star,
+  Award,
+  Languages,
+  DollarSign,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  ExternalLink,
+  Phone,
+  Mail,
+  Share2,
+  Zap,
+  Info,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
 
 const VideoConsultation = () => {
   const { elderlyMode, user } = useStore();
@@ -26,22 +54,35 @@ const VideoConsultation = () => {
   const [reason, setReason] = useState('');
   const [symptoms, setSymptoms] = useState('');
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [loadingAppointments, setLoadingAppointments] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState('find-doctor');
 
-  // Load appointments
-  const loadAppointments = () => {
-    if (user) {
-      setAppointments(appointmentService.getAppointments(user.id));
+  const loadAppointments = useCallback(async () => {
+    if (!user) {
+      setAppointments([]);
+      return;
     }
-  };
+    setLoadingAppointments(true);
+    try {
+      const list = await appointmentService.getAppointments();
+      setAppointments(list);
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to load appointments'));
+    } finally {
+      setLoadingAppointments(false);
+    }
+  }, [user]);
 
-  // Get doctors
+  useEffect(() => {
+    void loadAppointments();
+  }, [loadAppointments]);
+
   const doctors = searchQuery
     ? appointmentService.searchDoctors(searchQuery)
     : appointmentService.getDoctors();
 
-  // Handle booking
-  const handleBookAppointment = () => {
+  const handleBookAppointment = async () => {
     if (!user || !selectedDoctor) return;
 
     if (!selectedDate || !selectedTime || !reason.trim()) {
@@ -49,8 +90,9 @@ const VideoConsultation = () => {
       return;
     }
 
+    setSubmitting(true);
     try {
-      const appointment = appointmentService.bookAppointment(user.id, {
+      await appointmentService.bookAppointment({
         doctorId: selectedDoctor.id,
         date: selectedDate,
         time: selectedTime,
@@ -58,42 +100,44 @@ const VideoConsultation = () => {
         symptoms: symptoms.trim() || undefined,
       });
 
-      toast.success(`Appointment booked with ${selectedDoctor.name}!`);
+      toast.success(`Appointment saved with ${selectedDoctor.name} (sample doctor).`);
       setBookingDialogOpen(false);
       setSelectedDoctor(null);
       setSelectedDate('');
       setSelectedTime('');
       setReason('');
       setSymptoms('');
-      loadAppointments();
+      await loadAppointments();
       setActiveTab('appointments');
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to book appointment');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to book appointment'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  // Handle cancel
-  const handleCancelAppointment = (appointmentId: string) => {
+  const handleCancelAppointment = async (appointmentId: string) => {
     try {
-      appointmentService.cancelAppointment(appointmentId);
+      await appointmentService.cancelAppointment(appointmentId);
       toast.success('Appointment cancelled');
-      loadAppointments();
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to cancel appointment');
+      await loadAppointments();
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to cancel appointment'));
     }
   };
 
-  // Handle join meeting
-  const handleJoinMeeting = (appointment: Appointment) => {
-    if (appointment.meetingUrl) {
-      appointmentService.updateAppointmentStatus(appointment.id, 'in-progress');
-      window.open(appointment.meetingUrl, '_blank');
-      loadAppointments();
+  const handleJoinMeeting = async (appointment: Appointment) => {
+    if (!appointment.meetingUrl) return;
+    try {
+      await appointmentService.updateAppointmentStatus(appointment.id, 'in-progress');
+      window.open(appointment.meetingUrl, '_blank', 'noopener,noreferrer');
+      await loadAppointments();
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to update appointment status'));
     }
   };
 
-  // Handle instant call
-  const handleInstantCall = () => {
+  const handleInstantCall = async () => {
     if (!user || !selectedDoctor) return;
 
     if (!reason.trim()) {
@@ -101,53 +145,47 @@ const VideoConsultation = () => {
       return;
     }
 
+    setSubmitting(true);
     try {
-      const appointment = appointmentService.createInstantConsultation(
-        user.id,
+      const appointment = await appointmentService.createInstantConsultation(
         selectedDoctor.id,
         reason.trim()
       );
 
-      toast.success('Instant consultation created!');
+      toast.success('Demo video room created!');
       setInstantCallDialogOpen(false);
       setSelectedDoctor(null);
       setReason('');
-      
-      // Open meeting immediately
+
       if (appointment.meetingUrl) {
-        window.open(appointment.meetingUrl, '_blank');
+        window.open(appointment.meetingUrl, '_blank', 'noopener,noreferrer');
       }
-      
-      loadAppointments();
+
+      await loadAppointments();
       setActiveTab('appointments');
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to create instant consultation');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to create instant consultation'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  // Handle share meeting link
-  const handleShareLink = (appointment: Appointment) => {
-    const result = appointmentService.shareMeetingLink(appointment.id);
+  const handleShareLink = async (appointment: Appointment) => {
+    const result = await appointmentService.shareMeetingLink(appointment.id);
     if (result.success) {
       toast.success(result.message);
-      loadAppointments();
+      await loadAppointments();
     } else {
       toast.error(result.message);
     }
   };
 
-  // Handle external platform booking
   const handleExternalBooking = (doctor: Doctor) => {
     if (doctor.platformUrl) {
-      window.open(doctor.platformUrl, '_blank');
-      toast.info(`Opening ${doctor.platform?.toUpperCase()} to book with ${doctor.name}`);
+      window.open(doctor.platformUrl, '_blank', 'noopener,noreferrer');
+      toast.info(`Opening ${doctor.platform?.toUpperCase()} website`);
     }
   };
-
-  // Load appointments on mount
-  useState(() => {
-    loadAppointments();
-  });
 
   const getStatusColor = (status: Appointment['status']) => {
     switch (status) {
@@ -184,44 +222,63 @@ const VideoConsultation = () => {
   return (
     <Layout>
       <div className="space-y-6">
-        {/* Header */}
         <div>
-          <h1 className={cn('font-bold', elderlyMode ? 'text-3xl' : 'text-2xl')}>
-            Video Consultation
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className={cn('font-bold', elderlyMode ? 'text-3xl' : 'text-2xl')}>
+              Video Consultation
+            </h1>
+            <Badge variant="outline" className="border-amber-500/50 text-amber-300">
+              Sample Doctor Directory
+            </Badge>
+          </div>
           <p className="text-muted-foreground mt-1">
-            Book appointments and consult with healthcare professionals online
+            Save appointments to Supabase and open demo Jitsi video rooms
           </p>
         </div>
 
-        {/* Tabs */}
+        <Card className="border-amber-500/30 bg-amber-500/10">
+          <CardContent className="p-3 flex items-start gap-2.5 text-sm text-amber-100">
+            <Info size={16} className="text-amber-400 shrink-0 mt-0.5" />
+            <p>
+              Doctor profiles, fees, ratings, and availability below are{' '}
+              <span className="font-semibold">static sample data</span>. Booking saves a record
+              in your account and generates a demo Jitsi room link — no real doctor booking,
+              billing, or payments occur.
+            </p>
+          </CardContent>
+        </Card>
+
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="find-doctor">Find a Doctor</TabsTrigger>
-            <TabsTrigger value="appointments">My Appointments</TabsTrigger>
+            <TabsTrigger value="appointments">
+              My Appointments ({appointments.length})
+            </TabsTrigger>
           </TabsList>
 
-          {/* Find Doctor Tab */}
           <TabsContent value="find-doctor" className="space-y-4">
-            {/* Search */}
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={20} />
+              <Search
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"
+                size={20}
+              />
               <Input
-                placeholder="Search by doctor name or specialty..."
+                placeholder="Search sample doctors by name or specialty..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10 h-12"
               />
             </div>
 
-            {/* Doctor Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {doctors.map((doctor) => (
                 <Card key={doctor.id} className="glass hover:shadow-lg transition-shadow">
                   <CardHeader>
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
-                        <CardTitle className={cn(elderlyMode && 'text-lg')}>{doctor.name}</CardTitle>
+                        <CardTitle className={cn(elderlyMode && 'text-lg')}>
+                          {doctor.name}
+                        </CardTitle>
                         <CardDescription>{doctor.specialty}</CardDescription>
                       </div>
                       <div className="flex items-center gap-1 text-yellow-500">
@@ -245,18 +302,16 @@ const VideoConsultation = () => {
                     </div>
                     <div className="flex items-center gap-2 text-sm font-medium">
                       <DollarSign className="w-4 h-4" />
-                      <span>${doctor.consultationFee} per session</span>
+                      <span>${doctor.consultationFee} (sample fee)</span>
                     </div>
                     <p className="text-sm text-muted-foreground line-clamp-2">{doctor.bio}</p>
-                    
-                    {/* Platform Badge */}
+
                     {doctor.platform && (
                       <Badge variant="outline" className="text-xs">
-                        Available on {doctor.platform.toUpperCase()}
+                        Sample listing · {doctor.platform.toUpperCase()}
                       </Badge>
                     )}
 
-                    {/* Contact Info */}
                     <div className="space-y-1">
                       {doctor.phone && (
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -272,7 +327,6 @@ const VideoConsultation = () => {
                       )}
                     </div>
 
-                    {/* Action Buttons */}
                     <div className="grid grid-cols-2 gap-2">
                       <Button
                         className="gradient-primary"
@@ -292,11 +346,10 @@ const VideoConsultation = () => {
                         }}
                       >
                         <Zap className="w-4 h-4 mr-1" />
-                        Instant
+                        Demo Room
                       </Button>
                     </div>
 
-                    {/* External Platform Link */}
                     {doctor.platformUrl && (
                       <Button
                         variant="ghost"
@@ -305,7 +358,7 @@ const VideoConsultation = () => {
                         onClick={() => handleExternalBooking(doctor)}
                       >
                         <ExternalLink className="w-3 h-3 mr-1" />
-                        Book on {doctor.platform?.toUpperCase()}
+                        Visit {doctor.platform?.toUpperCase()}
                       </Button>
                     )}
                   </CardContent>
@@ -314,9 +367,14 @@ const VideoConsultation = () => {
             </div>
           </TabsContent>
 
-          {/* Appointments Tab */}
           <TabsContent value="appointments" className="space-y-4">
-            {appointments.length === 0 ? (
+            {loadingAppointments ? (
+              <Card className="glass">
+                <CardContent className="py-12 text-center text-muted-foreground">
+                  Loading appointments...
+                </CardContent>
+              </Card>
+            ) : appointments.length === 0 ? (
               <Card className="glass">
                 <CardContent className="flex flex-col items-center justify-center py-12">
                   <Calendar className="w-16 h-16 text-muted-foreground mb-4" />
@@ -336,9 +394,9 @@ const VideoConsultation = () => {
                 {appointments.map((appointment) => (
                   <Card key={appointment.id} className="glass">
                     <CardContent className="p-6">
-                      <div className="flex items-start justify-between">
+                      <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
                         <div className="flex-1 space-y-3">
-                          <div className="flex items-center gap-3">
+                          <div className="flex flex-wrap items-center gap-3">
                             <h3 className="font-semibold text-lg">{appointment.doctor.name}</h3>
                             <Badge className={getStatusColor(appointment.status)}>
                               <span className="flex items-center gap-1">
@@ -347,7 +405,9 @@ const VideoConsultation = () => {
                               </span>
                             </Badge>
                           </div>
-                          <p className="text-sm text-muted-foreground">{appointment.doctor.specialty}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {appointment.doctor.specialty}
+                          </p>
                           <div className="flex items-center gap-4 text-sm">
                             <div className="flex items-center gap-2">
                               <Calendar className="w-4 h-4 text-muted-foreground" />
@@ -363,26 +423,27 @@ const VideoConsultation = () => {
                             <p className="text-sm text-muted-foreground">{appointment.reason}</p>
                           </div>
                         </div>
-                        <div className="flex flex-col gap-2">
-                          {appointment.status === 'scheduled' || appointment.status === 'confirmed' ? (
+                        <div className="flex flex-col gap-2 w-full sm:w-auto">
+                          {appointment.status === 'scheduled' ||
+                          appointment.status === 'confirmed' ? (
                             <>
                               <Button
                                 className="gradient-primary"
-                                onClick={() => handleJoinMeeting(appointment)}
+                                onClick={() => void handleJoinMeeting(appointment)}
                               >
                                 <Video className="w-4 h-4 mr-2" />
-                                Join Meeting
+                                Open Demo Room
                               </Button>
                               <Button
                                 variant="outline"
-                                onClick={() => handleShareLink(appointment)}
+                                onClick={() => void handleShareLink(appointment)}
                               >
                                 <Share2 className="w-4 h-4 mr-2" />
-                                {appointment.linkSentToDoctor ? 'Resend Link' : 'Share Link'}
+                                {appointment.linkSentToDoctor ? 'Copy Link Again' : 'Copy Link'}
                               </Button>
                               <Button
                                 variant="outline"
-                                onClick={() => handleCancelAppointment(appointment.id)}
+                                onClick={() => void handleCancelAppointment(appointment.id)}
                               >
                                 Cancel
                               </Button>
@@ -391,17 +452,17 @@ const VideoConsultation = () => {
                             <>
                               <Button
                                 className="gradient-primary"
-                                onClick={() => handleJoinMeeting(appointment)}
+                                onClick={() => void handleJoinMeeting(appointment)}
                               >
                                 <Video className="w-4 h-4 mr-2" />
-                                Rejoin Meeting
+                                Reopen Room
                               </Button>
                               <Button
                                 variant="outline"
-                                onClick={() => handleShareLink(appointment)}
+                                onClick={() => void handleShareLink(appointment)}
                               >
                                 <Share2 className="w-4 h-4 mr-2" />
-                                Share Link
+                                Copy Link
                               </Button>
                             </>
                           ) : null}
@@ -419,9 +480,9 @@ const VideoConsultation = () => {
         <Dialog open={bookingDialogOpen} onOpenChange={setBookingDialogOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Book Appointment</DialogTitle>
+              <DialogTitle>Save Demo Appointment</DialogTitle>
               <DialogDescription>
-                Schedule a video consultation with {selectedDoctor?.name}
+                Schedule a demo video room with {selectedDoctor?.name} (sample doctor)
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
@@ -470,14 +531,18 @@ const VideoConsultation = () => {
               </div>
               <div className="flex items-center justify-between pt-2">
                 <div className="text-sm text-muted-foreground">
-                  Consultation Fee: <span className="font-medium">${selectedDoctor?.consultationFee}</span>
+                  Sample Fee: <span className="font-medium">${selectedDoctor?.consultationFee}</span>
                 </div>
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={() => setBookingDialogOpen(false)}>
                     Cancel
                   </Button>
-                  <Button className="gradient-primary" onClick={handleBookAppointment}>
-                    Confirm Booking
+                  <Button
+                    className="gradient-primary"
+                    disabled={submitting}
+                    onClick={() => void handleBookAppointment()}
+                  >
+                    {submitting ? 'Saving...' : 'Confirm'}
                   </Button>
                 </div>
               </div>
@@ -489,9 +554,9 @@ const VideoConsultation = () => {
         <Dialog open={instantCallDialogOpen} onOpenChange={setInstantCallDialogOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Instant Consultation</DialogTitle>
+              <DialogTitle>Instant Demo Video Room</DialogTitle>
               <DialogDescription>
-                Start an immediate video call with {selectedDoctor?.name}
+                Create an open Jitsi demo link associated with {selectedDoctor?.name}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
@@ -499,34 +564,15 @@ const VideoConsultation = () => {
                 <div className="flex items-start gap-3">
                   <Zap className="w-5 h-5 text-blue-500 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-sm font-medium">How it works:</p>
+                    <p className="text-sm font-medium">How it works (demo):</p>
                     <ol className="text-sm text-muted-foreground mt-2 space-y-1 list-decimal list-inside">
-                      <li>Meeting link will be created instantly</li>
-                      <li>You'll join the video call immediately</li>
-                      <li>Share the link with doctor via phone/email</li>
-                      <li>Doctor can join using the shared link</li>
+                      <li>A public Jitsi Meet room link is created</li>
+                      <li>The appointment is saved in your Supabase account</li>
+                      <li>No real doctor is paged or charged</li>
                     </ol>
                   </div>
                 </div>
               </div>
-
-              {selectedDoctor && (
-                <div className="space-y-2 text-sm">
-                  <p className="font-medium">Doctor Contact:</p>
-                  {selectedDoctor.phone && (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Phone className="w-4 h-4" />
-                      <span>{selectedDoctor.phone}</span>
-                    </div>
-                  )}
-                  {selectedDoctor.email && (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <Mail className="w-4 h-4" />
-                      <span>{selectedDoctor.email}</span>
-                    </div>
-                  )}
-                </div>
-              )}
 
               <div>
                 <Label htmlFor="instant-reason">Reason for Consultation *</Label>
@@ -540,19 +586,18 @@ const VideoConsultation = () => {
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2">
-                <div className="text-sm text-muted-foreground">
-                  Fee: <span className="font-medium">${selectedDoctor?.consultationFee}</span>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" onClick={() => setInstantCallDialogOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button className="gradient-primary" onClick={handleInstantCall}>
-                    <Zap className="w-4 h-4 mr-2" />
-                    Start Now
-                  </Button>
-                </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="outline" onClick={() => setInstantCallDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  className="gradient-primary"
+                  disabled={submitting}
+                  onClick={() => void handleInstantCall()}
+                >
+                  <Zap className="w-4 h-4 mr-2" />
+                  {submitting ? 'Creating...' : 'Open Room'}
+                </Button>
               </div>
             </div>
           </DialogContent>

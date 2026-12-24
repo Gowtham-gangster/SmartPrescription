@@ -83,7 +83,11 @@ export const AnalysisEditModal = ({
     });
   };
 
-  const handleUpdateMedication = (index: number, field: string, value: any) => {
+  const handleUpdateMedication = (
+    index: number,
+    field: 'name' | 'strength' | 'instructions',
+    value: string
+  ) => {
     const updated = [...editedResult.parsedMedications];
     updated[index] = {
       ...updated[index],

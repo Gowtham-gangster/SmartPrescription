@@ -140,7 +140,7 @@ class OCRService {
       const page = await pdfDocument.getPage(pageNum);
       const textContent = await page.getTextContent();
       const pageText = textContent.items
-        .map((item: any) => item.str)
+        .map((item) => ('str' in item && typeof item.str === 'string' ? item.str : ''))
         .join(' ');
       fullText += pageText + '\n';
     }

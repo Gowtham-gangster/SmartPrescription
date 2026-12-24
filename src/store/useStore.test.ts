@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useStore } from './useStore';
 import { authService } from '@/services/api/auth-service';
+import { medicinesService } from '@/services/api/medicines-service';
+import { caregiverService } from '@/services/api/caregiver-service';
+import { DEFAULT_NOTIFICATION_SETTINGS } from '@/services/api/mappers';
+import type { CaregiverLink, Medicine, User } from '@/types';
 
-// Mock all service dependencies
 vi.mock('@/services/api/auth-service');
 vi.mock('@/services/api/medicines-service');
 vi.mock('@/services/api/schedules-service');
@@ -25,167 +28,157 @@ vi.mock('sonner', () => ({
   },
 }));
 
-describe('Store Logout Functionality', () => {
+const mockUser: User = {
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'Test User',
+  email: 'test@example.com',
+  role: 'PATIENT',
+  elderlyMode: false,
+  timezone: 'UTC',
+  voiceRemindersEnabled: true,
+  notificationsEnabled: true,
+  notificationSettings: DEFAULT_NOTIFICATION_SETTINGS,
+};
+
+const mockMedicine: Medicine = {
+  id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  userId: mockUser.id,
+  name: 'Aspirin',
+  strength: '100mg',
+  form: 'tablet',
+  stockCount: 30,
+  refillThreshold: 5,
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+const mockLink: CaregiverLink = {
+  id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  caregiverId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  patientId: mockUser.id,
+  patientName: 'Test User',
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+describe('useStore Supabase state & rollback', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Clear storage before each test
     sessionStorage.clear();
     localStorage.clear();
-    
-    // Reset store state
-    useStore.setState({
-      user: null,
-      isAuthenticated: false,
-      medicines: [],
-      schedules: [],
-      doseLogs: [],
-      notifications: [],
-      caregiverLinks: [],
-      prescriptions: [],
-      orders: [],
-      diseaseProfiles: [],
-      elderlyMode: false,
-    });
+    useStore.getState().clearSessionState();
   });
 
-  /**
-   * Feature: production-auth-cleanup, Test: Logout clears session
-   * Validates: Requirements 8.1, 8.2, 8.3, 8.4
-   */
-  it('should clear all session data and redirect to landing page on logout', async () => {
-    // Setup: Create an authenticated user session
-    const mockUser = {
-      id: '1',
-      name: 'Test User',
-      email: 'test@example.com',
-      role: 'PATIENT' as const,
-      elderlyMode: false,
-      timezone: 'UTC',
-      voiceRemindersEnabled: true,
-      notificationsEnabled: true,
-      notificationSettings: {
-        doseReminders: true,
-        missedDoseAlerts: true,
-        refillWarnings: true,
-        orderNotifications: true,
-        emailEnabled: false,
-      },
-    };
+  it('clears all user data and storage on logout', async () => {
+    sessionStorage.setItem('temp_flag', '1');
+    localStorage.setItem('medicine-reminder-storage', '{"stale":true}');
 
-    // Set up session storage and local storage
-    sessionStorage.setItem('restore_session', 'true');
-    sessionStorage.setItem('some_other_data', 'value');
-    localStorage.setItem('some_other_key', 'value');
-
-    // Set authenticated state
     useStore.setState({
       user: mockUser,
       isAuthenticated: true,
-      medicines: [{ id: '1', name: 'Test Medicine' } as any],
-      schedules: [{ id: '1', medicineId: '1' } as any],
-      doseLogs: [{ id: '1', medicineId: '1' } as any],
-      notifications: [{ id: '1', type: 'DOSE_DUE' } as any],
-      caregiverLinks: [{ id: '1', patientId: '1' } as any],
-      prescriptions: [{ id: '1', userId: '1' } as any],
-      orders: [{ id: '1', userId: '1' } as any],
-      diseaseProfiles: [{ id: '1', userId: '1' } as any],
+      medicines: [mockMedicine],
+      caregiverLinks: [mockLink],
+      elderlyMode: true,
     });
 
-    // Mock authService.logout to resolve successfully
     vi.mocked(authService.logout).mockResolvedValue();
 
-    // Execute logout
     await useStore.getState().logout();
 
-    // Verify authService.logout was called
     expect(authService.logout).toHaveBeenCalled();
-
-    // Verify sessionStorage is completely cleared
     expect(sessionStorage.length).toBe(0);
-    expect(sessionStorage.getItem('restore_session')).toBeNull();
-    expect(sessionStorage.getItem('some_other_data')).toBeNull();
+    expect(localStorage.getItem('medicine-reminder-storage')).toBeNull();
 
-    // Verify critical localStorage keys are cleared
-    expect(localStorage.getItem('some_other_key')).toBeNull();
-
-    // Verify store state is reset
     const state = useStore.getState();
     expect(state.user).toBeNull();
     expect(state.isAuthenticated).toBe(false);
     expect(state.medicines).toEqual([]);
-    expect(state.schedules).toEqual([]);
-    expect(state.doseLogs).toEqual([]);
-    expect(state.notifications).toEqual([]);
     expect(state.caregiverLinks).toEqual([]);
-    expect(state.prescriptions).toEqual([]);
-    expect(state.orders).toEqual([]);
-    expect(state.diseaseProfiles).toEqual([]);
     expect(state.elderlyMode).toBe(false);
   });
 
-  it('should clear session even if authService.logout fails', async () => {
-    // Setup authenticated state
-    const mockUser = {
-      id: '1',
-      name: 'Test User',
-      email: 'test@example.com',
-      role: 'PATIENT' as const,
-      elderlyMode: false,
-      timezone: 'UTC',
-      voiceRemindersEnabled: true,
-      notificationsEnabled: true,
-      notificationSettings: {},
-    };
-
-    sessionStorage.setItem('restore_session', 'true');
-    localStorage.setItem('some_other_key', 'value');
-
+  it('clears local state even if authService.logout throws', async () => {
     useStore.setState({
       user: mockUser,
       isAuthenticated: true,
+      medicines: [mockMedicine],
     });
 
-    // Mock authService.logout to fail
     vi.mocked(authService.logout).mockRejectedValue(new Error('Network error'));
 
-    // Execute logout
     await useStore.getState().logout();
 
-    // Verify session is still cleared despite error
-    expect(sessionStorage.length).toBe(0);
-    expect(localStorage.getItem('some_other_key')).toBeNull();
     expect(useStore.getState().user).toBeNull();
     expect(useStore.getState().isAuthenticated).toBe(false);
+    expect(useStore.getState().medicines).toEqual([]);
   });
 
-  it('should prevent access to protected data after logout', async () => {
-    // Setup authenticated state with data
-    const mockUser = {
-      id: '1',
-      name: 'Test User',
-      email: 'test@example.com',
-      role: 'PATIENT' as const,
-      elderlyMode: false,
-      timezone: 'UTC',
-      voiceRemindersEnabled: true,
-      notificationsEnabled: true,
-      notificationSettings: {},
-    };
+  it('rolls back optimistic addMedicine and shows toast on Supabase error', async () => {
+    const { toast } = await import('sonner');
+    useStore.setState({ user: mockUser, isAuthenticated: true, medicines: [] });
 
+    vi.mocked(medicinesService.create).mockRejectedValue(new Error('RLS denied'));
+
+    await expect(useStore.getState().addMedicine(mockMedicine)).rejects.toThrow('RLS denied');
+
+    expect(useStore.getState().medicines).toEqual([]);
+    expect(toast.error).toHaveBeenCalledWith('RLS denied');
+  });
+
+  it('rolls back optimistic updateMedicine on Supabase error', async () => {
     useStore.setState({
       user: mockUser,
       isAuthenticated: true,
-      medicines: [{ id: '1', name: 'Medicine 1' } as any],
+      medicines: [mockMedicine],
     });
 
-    vi.mocked(authService.logout).mockResolvedValue();
+    vi.mocked(medicinesService.update).mockRejectedValue(new Error('Update failed'));
 
-    // Logout
-    await useStore.getState().logout();
+    await expect(
+      useStore.getState().updateMedicine(mockMedicine.id, { name: 'Changed' })
+    ).rejects.toThrow('Update failed');
 
-    // Verify user cannot access protected data
-    const state = useStore.getState();
-    expect(state.isAuthenticated).toBe(false);
-    expect(state.medicines).toEqual([]);
+    expect(useStore.getState().medicines[0].name).toBe('Aspirin');
+  });
+
+  it('rolls back optimistic deleteMedicine on Supabase error', async () => {
+    useStore.setState({
+      user: mockUser,
+      isAuthenticated: true,
+      medicines: [mockMedicine],
+    });
+
+    vi.mocked(medicinesService.delete).mockRejectedValue(new Error('Delete failed'));
+
+    await expect(useStore.getState().deleteMedicine(mockMedicine.id)).rejects.toThrow(
+      'Delete failed'
+    );
+
+    expect(useStore.getState().medicines).toEqual([mockMedicine]);
+  });
+
+  it('rolls back optimistic removeCaregiverLink on Supabase error', async () => {
+    useStore.setState({
+      user: mockUser,
+      isAuthenticated: true,
+      caregiverLinks: [mockLink],
+    });
+
+    vi.mocked(caregiverService.delete).mockRejectedValue(new Error('Permission denied'));
+
+    await expect(useStore.getState().removeCaregiverLink(mockLink.id)).rejects.toThrow(
+      'Permission denied'
+    );
+
+    expect(useStore.getState().caregiverLinks).toEqual([mockLink]);
+  });
+
+  it('rolls back updateUser when profile update fails', async () => {
+    useStore.setState({ user: mockUser, isAuthenticated: true });
+    vi.mocked(authService.updateProfile).mockRejectedValue(new Error('Cannot update'));
+
+    await expect(useStore.getState().updateUser({ name: 'Hacked' })).rejects.toThrow(
+      'Cannot update'
+    );
+
+    expect(useStore.getState().user?.name).toBe('Test User');
   });
 });

@@ -105,7 +105,7 @@ export const MedicineForm = ({ existingMedicine, existingSchedule }: MedicineFor
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     // Validate form
@@ -177,36 +177,39 @@ export const MedicineForm = ({ existingMedicine, existingSchedule }: MedicineFor
       }
 
       if (existingMedicine) {
-        updateMedicine(medicineId, medicine);
+        await updateMedicine(medicineId, medicine);
         if (existingSchedule) {
-          updateSchedule(scheduleId, schedule);
+          await updateSchedule(scheduleId, schedule);
         } else {
-          addSchedule(schedule);
+          await addSchedule(schedule);
         }
         toast.success('Medicine updated successfully');
       } else {
-        addMedicine(medicine);
-        addSchedule(schedule);
+        const saved = await addMedicine(medicine);
+        await addSchedule({ ...schedule, medicineId: saved.id });
         toast.success('Medicine added successfully');
       }
 
       navigate('/medicines');
     } catch (error) {
-      toast.error('Failed to save medicine');
       console.error(error);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (existingMedicine && confirm('Are you sure you want to delete this medicine?')) {
-      if (existingSchedule) {
-        deleteSchedule(existingSchedule.id);
+      try {
+        if (existingSchedule) {
+          await deleteSchedule(existingSchedule.id);
+        }
+        await deleteMedicine(existingMedicine.id);
+        toast.success('Medicine deleted');
+        navigate('/medicines');
+      } catch (error) {
+        console.error(error);
       }
-      deleteMedicine(existingMedicine.id);
-      toast.success('Medicine deleted');
-      navigate('/medicines');
     }
   };
 
