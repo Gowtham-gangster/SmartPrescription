@@ -1,5 +1,7 @@
 # SmartPrescription
 
+**Live Demo:** [https://smart-prescription.vercel.app](https://smart-prescription.vercel.app) · **Repository:** [GitHub](https://github.com/Gowtham-gangster/SmartPrescription)
+
 A calm, accessible medication reminder and prescription management web application built with **React 18**, **TypeScript**, **Vite**, **Tailwind CSS / Radix UI**, **Zustand**, and **Supabase** (PostgreSQL, Auth, Row Level Security, and private Storage).
 
 Designed for **patients**, **elderly users**, and **caregivers**, with an optional Elderly Mode (18px+ typography, 56px touch targets, visible icon labels), full **Light / Dark / System** theming, and a built-in **Local Demo Mode** so the UI can be explored before connecting a Supabase project.
