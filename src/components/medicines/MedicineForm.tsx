@@ -1,6 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Medicine, Schedule, PillColor, MedicineForm as MedicineFormType, FrequencyType } from '@/types';
+import type {
+  Medicine,
+  Schedule,
+  PillColor,
+  MedicineForm as MedicineFormType,
+  FrequencyType,
+} from '@/types';
 import { useStore } from '@/store/useStore';
 import { generateId } from '@/services/api';
 import { Button } from '@/components/ui/button';
@@ -17,10 +23,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PillTag } from '@/components/ui/PillTag';
 import { cn } from '@/lib/utils';
-import { Plus, Trash2, Save, ArrowLeft, AlertCircle } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Plus,
+  Save,
+  Trash2,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 interface MedicineFormProps {
@@ -28,18 +41,37 @@ interface MedicineFormProps {
   existingSchedule?: Schedule;
 }
 
-const pillColors: PillColor[] = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'teal'];
+type FormStep = 'medicine' | 'schedule' | 'stock' | 'review';
+
+const STEPS: { id: FormStep; label: string }[] = [
+  { id: 'medicine', label: 'Medicine' },
+  { id: 'schedule', label: 'Schedule' },
+  { id: 'stock', label: 'Stock' },
+  { id: 'review', label: 'Review' },
+];
+
+const pillColors: PillColor[] = [
+  'teal',
+  'blue',
+  'green',
+  'yellow',
+  'purple',
+  'orange',
+  'pink',
+  'red',
+];
 const medicineFormTypes: { value: MedicineFormType; label: string }[] = [
   { value: 'tablet', label: 'Tablet' },
   { value: 'capsule', label: 'Capsule' },
   { value: 'liquid', label: 'Liquid' },
   { value: 'injection', label: 'Injection' },
+  { value: 'inhaler', label: 'Inhaler' },
   { value: 'other', label: 'Other' },
 ];
 
 const frequencyTypes: { value: FrequencyType; label: string }[] = [
   { value: 'DAILY', label: 'Every day' },
-  { value: 'WEEKDAYS', label: 'Weekdays only (Mon-Fri)' },
+  { value: 'WEEKDAYS', label: 'Weekdays only (Mon–Fri)' },
   { value: 'CUSTOM_DAYS', label: 'Specific days of the week' },
   { value: 'EVERY_X_DAYS', label: 'Every X days' },
 ];
@@ -56,73 +88,110 @@ const daysOfWeek = [
 
 export const MedicineForm = ({ existingMedicine, existingSchedule }: MedicineFormProps) => {
   const navigate = useNavigate();
-  const { user, addMedicine, updateMedicine, addSchedule, updateSchedule, deleteMedicine, deleteSchedule, elderlyMode } = useStore();
+  const {
+    user,
+    addMedicine,
+    updateMedicine,
+    addSchedule,
+    updateSchedule,
+    deleteMedicine,
+    deleteSchedule,
+  } = useStore();
+
+  const [stepIndex, setStepIndex] = useState(0);
+  const currentStep = STEPS[stepIndex].id;
 
   // Medicine state
   const [name, setName] = useState(existingMedicine?.name || '');
   const [nickname, setNickname] = useState(existingMedicine?.nickname || '');
   const [strength, setStrength] = useState(existingMedicine?.strength || '');
   const [form, setForm] = useState<MedicineFormType>(existingMedicine?.form || 'tablet');
-  const [colorTag, setColorTag] = useState<PillColor>(existingMedicine?.colorTag || 'blue');
+  const [colorTag, setColorTag] = useState<PillColor>(existingMedicine?.colorTag || 'teal');
   const [stockCount, setStockCount] = useState(existingMedicine?.stockCount?.toString() || '30');
-  const [refillThreshold, setRefillThreshold] = useState(existingMedicine?.refillThreshold?.toString() || '7');
+  const [refillThreshold, setRefillThreshold] = useState(
+    existingMedicine?.refillThreshold?.toString() || '7'
+  );
   const [instructions, setInstructions] = useState(existingMedicine?.instructions || '');
 
   // Schedule state
-  const [frequencyType, setFrequencyType] = useState<FrequencyType>(existingSchedule?.frequencyType || 'DAILY');
+  const [frequencyType, setFrequencyType] = useState<FrequencyType>(
+    existingSchedule?.frequencyType || 'DAILY'
+  );
   const [timesOfDay, setTimesOfDay] = useState<string[]>(existingSchedule?.timesOfDay || ['08:00']);
-  const [selectedDays, setSelectedDays] = useState<number[]>(existingSchedule?.daysOfWeek || [1, 2, 3, 4, 5]);
-  const [intervalDays, setIntervalDays] = useState(existingSchedule?.intervalDays?.toString() || '2');
-  const [dosageAmount, setDosageAmount] = useState(existingSchedule?.dosageAmount?.toString() || '1');
-  const [startDate, setStartDate] = useState(existingSchedule?.startDate?.split('T')[0] || new Date().toISOString().split('T')[0]);
+  const [selectedDays, setSelectedDays] = useState<number[]>(
+    existingSchedule?.daysOfWeek || [1, 2, 3, 4, 5]
+  );
+  const [intervalDays, setIntervalDays] = useState(
+    existingSchedule?.intervalDays?.toString() || '2'
+  );
+  const [dosageAmount, setDosageAmount] = useState(
+    existingSchedule?.dosageAmount?.toString() || '1'
+  );
+  const [startDate, setStartDate] = useState(
+    existingSchedule?.startDate?.split('T')[0] || new Date().toISOString().split('T')[0]
+  );
   const [endDate, setEndDate] = useState(existingSchedule?.endDate?.split('T')[0] || '');
-  const [maxDosePerIntake, setMaxDosePerIntake] = useState(existingSchedule?.maxDosePerIntake?.toString() || '');
-  const [maxDosePerDay, setMaxDosePerDay] = useState(existingSchedule?.maxDosePerDay?.toString() || '');
+  const [maxDosePerIntake, setMaxDosePerIntake] = useState(
+    existingSchedule?.maxDosePerIntake?.toString() || ''
+  );
+  const [maxDosePerDay, setMaxDosePerDay] = useState(
+    existingSchedule?.maxDosePerDay?.toString() || ''
+  );
 
-  // Form state
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
-  const handleAddTime = () => {
-    setTimesOfDay([...timesOfDay, '12:00']);
+  const parsedStock = parseInt(stockCount, 10) || 0;
+  const parsedThreshold = parseInt(refillThreshold, 10) || 7;
+  const parsedDosage = parseInt(dosageAmount, 10) || 1;
+  const dailyUnits = timesOfDay.length * parsedDosage;
+  const estimatedDaysLeft = dailyUnits > 0 ? Math.floor(parsedStock / dailyUnits) : null;
+
+  const validateStep = (step: FormStep): boolean => {
+    const errors: Record<string, string> = {};
+    if (step === 'medicine') {
+      if (!name.trim()) errors.name = 'Medicine name is required';
+      if (!strength.trim()) errors.strength = 'Strength/dosage is required';
+    }
+    if (step === 'schedule') {
+      if (timesOfDay.length === 0) errors.timesOfDay = 'Add at least one dose time';
+      if (frequencyType === 'CUSTOM_DAYS' && selectedDays.length === 0) {
+        errors.selectedDays = 'Select at least one day';
+      }
+    }
+    if (step === 'stock') {
+      if (parsedStock < 0) errors.stockCount = 'Stock cannot be negative';
+      if (parsedThreshold < 0) errors.refillThreshold = 'Threshold cannot be negative';
+    }
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
-  const handleRemoveTime = (index: number) => {
-    setTimesOfDay(timesOfDay.filter((_, i) => i !== index));
+  const goNext = () => {
+    if (validateStep(currentStep)) {
+      setStepIndex((i) => Math.min(STEPS.length - 1, i + 1));
+    }
   };
 
-  const handleTimeChange = (index: number, value: string) => {
-    const newTimes = [...timesOfDay];
-    newTimes[index] = value;
-    setTimesOfDay(newTimes);
-  };
+  const goPrev = () => setStepIndex((i) => Math.max(0, i - 1));
 
   const toggleDay = (day: number) => {
-    if (selectedDays.includes(day)) {
-      setSelectedDays(selectedDays.filter(d => d !== day));
-    } else {
-      setSelectedDays([...selectedDays, day].sort());
-    }
+    setSelectedDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort()
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Validate form
     const errors: Record<string, string> = {};
-    
-    if (!name.trim()) {
-      errors.name = 'Medicine name is required';
-    }
-    if (!strength.trim()) {
-      errors.strength = 'Strength/dosage is required';
-    }
-    if (timesOfDay.length === 0) {
-      errors.timesOfDay = 'Please add at least one dose time';
-    }
+    if (!name.trim()) errors.name = 'Medicine name is required';
+    if (!strength.trim()) errors.strength = 'Strength/dosage is required';
+    if (timesOfDay.length === 0) errors.timesOfDay = 'Please add at least one dose time';
 
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
+      setStepIndex(errors.name || errors.strength ? 0 : 1);
       toast.error('Please fix the validation errors');
       return;
     }
@@ -137,14 +206,14 @@ export const MedicineForm = ({ existingMedicine, existingSchedule }: MedicineFor
       const medicine: Medicine = {
         id: medicineId,
         userId: user?.id || '',
-        name,
-        nickname: nickname || undefined,
-        strength,
+        name: name.trim(),
+        nickname: nickname.trim() || undefined,
+        strength: strength.trim(),
         form,
         colorTag,
-        stockCount: parseInt(stockCount) || 0,
-        refillThreshold: parseInt(refillThreshold) || 7,
-        instructions: instructions || undefined,
+        stockCount: parsedStock,
+        refillThreshold: parsedThreshold,
+        instructions: instructions.trim() || undefined,
         createdAt: existingMedicine?.createdAt || new Date().toISOString(),
       };
 
@@ -152,23 +221,21 @@ export const MedicineForm = ({ existingMedicine, existingSchedule }: MedicineFor
         id: scheduleId,
         medicineId,
         frequencyType,
-        timesOfDay: timesOfDay.sort(),
+        timesOfDay: [...timesOfDay].sort(),
         daysOfWeek: frequencyType === 'CUSTOM_DAYS' ? selectedDays : undefined,
-        intervalDays: frequencyType === 'EVERY_X_DAYS' ? parseInt(intervalDays) : undefined,
+        intervalDays: frequencyType === 'EVERY_X_DAYS' ? parseInt(intervalDays, 10) : undefined,
         startDate: new Date(startDate).toISOString(),
         endDate: endDate ? new Date(endDate).toISOString() : undefined,
-        dosageAmount: parseInt(dosageAmount) || 1,
+        dosageAmount: parsedDosage,
         dosageUnit: form === 'liquid' ? 'ml' : form,
-        maxDosePerIntake: maxDosePerIntake ? parseInt(maxDosePerIntake) : undefined,
-        maxDosePerDay: maxDosePerDay ? parseInt(maxDosePerDay) : undefined,
+        maxDosePerIntake: maxDosePerIntake ? parseInt(maxDosePerIntake, 10) : undefined,
+        maxDosePerDay: maxDosePerDay ? parseInt(maxDosePerDay, 10) : undefined,
       };
 
       const perIntake = schedule.maxDosePerIntake ?? Infinity;
       const perDay = schedule.maxDosePerDay ?? Infinity;
       const dailyPlanned = schedule.timesOfDay.length * (schedule.dosageAmount || 1);
-      const exceedsIntake = (schedule.dosageAmount || 1) > perIntake;
-      const exceedsDay = dailyPlanned > perDay;
-      if (exceedsIntake || exceedsDay) {
+      if ((schedule.dosageAmount || 1) > perIntake || dailyPlanned > perDay) {
         const proceed = window.confirm('Dosage exceeds configured limits. Do you want to proceed?');
         if (!proceed) {
           setIsSubmitting(false);
@@ -199,76 +266,75 @@ export const MedicineForm = ({ existingMedicine, existingSchedule }: MedicineFor
   };
 
   const handleDelete = async () => {
-    if (existingMedicine && confirm('Are you sure you want to delete this medicine?')) {
-      try {
-        if (existingSchedule) {
-          await deleteSchedule(existingSchedule.id);
-        }
-        await deleteMedicine(existingMedicine.id);
-        toast.success('Medicine deleted');
-        navigate('/medicines');
-      } catch (error) {
-        console.error(error);
+    if (!existingMedicine || !confirm(`Delete ${existingMedicine.name}?`)) return;
+    try {
+      if (existingSchedule) {
+        await deleteSchedule(existingSchedule.id);
       }
+      await deleteMedicine(existingMedicine.id);
+      toast.success('Medicine deleted');
+      navigate('/medicines');
+    } catch (error) {
+      console.error(error);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="flex items-center justify-between">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => navigate('/medicines')}
-          className="gap-2"
-        >
-          <ArrowLeft size={18} />
-          Back
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
+      <div className="flex items-center justify-between gap-2">
+        <Button type="button" variant="ghost" onClick={() => navigate('/medicines')} className="gap-2">
+          <ArrowLeft size={18} aria-hidden="true" />
+          Back to medicines
         </Button>
         {existingMedicine && (
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={handleDelete}
-            className="gap-2"
-          >
-            <Trash2 size={18} />
+          <Button type="button" variant="destructive" onClick={() => void handleDelete()} className="gap-2">
+            <Trash2 size={16} aria-hidden="true" />
             Delete
           </Button>
         )}
       </div>
 
-      {/* Validation Summary */}
-      {Object.keys(validationErrors).length > 0 && (
-        <CardEnhanced variant="bordered" padding="md" className="border-red-500/50 bg-red-500/10">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <h3 className="font-semibold text-red-500 mb-2">Please fix the following errors:</h3>
-              <ul className="list-disc list-inside space-y-1 text-sm text-red-400">
-                {Object.values(validationErrors).map((error, index) => (
-                  <li key={index}>{error}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </CardEnhanced>
-      )}
+      {/* 4-Step Progress Bar */}
+      <nav aria-label="Form steps" className="grid grid-cols-4 gap-2">
+        {STEPS.map((step, idx) => {
+          const isActive = idx === stepIndex;
+          const isDone = idx < stepIndex;
+          return (
+            <button
+              key={step.id}
+              type="button"
+              onClick={() => {
+                if (idx < stepIndex || validateStep(currentStep)) setStepIndex(idx);
+              }}
+              aria-current={isActive ? 'step' : undefined}
+              className={cn(
+                'flex items-center justify-center gap-2 rounded-[10px] border px-2 py-2.5 text-xs sm:text-sm font-medium transition-colors duration-150',
+                isActive
+                  ? 'border-primary bg-accent text-accent-foreground'
+                  : isDone
+                  ? 'border-success/40 bg-success/10 text-success'
+                  : 'border-border bg-card text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <span className="tabular-nums font-semibold">
+                {isDone ? <Check size={14} aria-hidden="true" /> : idx + 1}
+              </span>
+              <span className="truncate">{step.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
-      {/* Medicine Details */}
-      <CardEnhanced variant="glass" padding="lg">
-        <CardHeader className="px-0 pt-0">
-          <CardTitle className={cn(elderlyMode && 'text-2xl')}>Medicine Details</CardTitle>
-        </CardHeader>
-        <CardContent className="px-0 pb-0 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Step 1: Medicine */}
+      {currentStep === 'medicine' && (
+        <CardEnhanced variant="default" padding="md" className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <InputEnhanced
               id="name"
-              label="Medicine Name"
+              label="Medicine name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., Metformin, Aspirin, Lisinopril"
-              className={cn(elderlyMode && 'text-lg h-12')}
+              placeholder="e.g., Metformin, Aspirin"
               required
               error={validationErrors.name}
             />
@@ -277,28 +343,25 @@ export const MedicineForm = ({ existingMedicine, existingSchedule }: MedicineFor
               label="Nickname (optional)"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
-              placeholder="e.g., Blood sugar pill, Heart medicine"
-              helperText="A friendly name to help you remember"
-              className={cn(elderlyMode && 'text-lg h-12')}
+              placeholder="e.g., Morning blood sugar pill"
+              helperText="A friendly label to help recognize it"
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <InputEnhanced
               id="strength"
-              label="Strength/Dosage"
+              label="Strength"
               value={strength}
               onChange={(e) => setStrength(e.target.value)}
-              placeholder="e.g., 500mg, 10mg, 100ml"
-              helperText="Include the unit (mg, ml, etc.)"
-              className={cn(elderlyMode && 'text-lg h-12')}
+              placeholder="e.g., 500mg, 10ml"
               required
               error={validationErrors.strength}
             />
-            <div className="space-y-2">
-              <Label className={cn('text-base', elderlyMode && 'text-lg')}>Form</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="form-select">Form</Label>
               <Select value={form} onValueChange={(v) => setForm(v as MedicineFormType)}>
-                <SelectTrigger className={cn(elderlyMode && 'text-lg h-12')}>
+                <SelectTrigger id="form-select" className="h-11 rounded-[10px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -312,162 +375,145 @@ export const MedicineForm = ({ existingMedicine, existingSchedule }: MedicineFor
             </div>
           </div>
 
-          <div className="space-y-3">
-            <Label className={cn('text-base', elderlyMode && 'text-lg')}>Color Tag</Label>
-            <div className="flex flex-wrap gap-3">
+          <div className="space-y-2">
+            <Label>Color tag</Label>
+            <div className="flex flex-wrap gap-2">
               {pillColors.map((color) => (
                 <button
                   key={color}
                   type="button"
                   onClick={() => setColorTag(color)}
+                  aria-label={`Select ${color} color tag`}
+                  aria-pressed={colorTag === color}
                   className={cn(
-                    'p-1 rounded-lg border-2 transition-all',
-                    colorTag === color ? 'border-primary scale-110 shadow-glow' : 'border-transparent hover:border-gray-600'
+                    'p-1 rounded-[12px] border-2 transition-colors duration-150',
+                    colorTag === color ? 'border-primary' : 'border-transparent hover:border-border'
                   )}
                 >
-                  <PillTag color={color} form={form} name={name || 'M'} size="md" />
+                  <PillTag color={color} form={form} name={name || 'Medicine'} size="md" />
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <InputEnhanced
-              id="stockCount"
-              label="Current Stock"
-              type="number"
-              min="0"
-              value={stockCount}
-              onChange={(e) => setStockCount(e.target.value)}
-              placeholder="e.g., 30, 60, 90"
-              helperText="How many doses you have"
-              className={cn(elderlyMode && 'text-lg h-12')}
-            />
-            <InputEnhanced
-              id="refillThreshold"
-              label="Refill Alert Threshold"
-              type="number"
-              min="0"
-              value={refillThreshold}
-              onChange={(e) => setRefillThreshold(e.target.value)}
-              placeholder="e.g., 7, 10, 14"
-              helperText="Alert when stock falls below this"
-              className={cn(elderlyMode && 'text-lg h-12')}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="instructions" className={cn('text-base', elderlyMode && 'text-lg')}>
-              Instructions (Optional)
-            </Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="instructions">Instructions (optional)</Label>
             <Textarea
               id="instructions"
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
-              placeholder="e.g., Take with food, Avoid alcohol, Take on empty stomach"
-              className={cn(elderlyMode && 'text-lg min-h-[100px]')}
+              placeholder="e.g., Take with food, avoid alcohol"
+              rows={3}
             />
-            <p className="text-sm text-muted-foreground">
-              Any special directions from your doctor
-            </p>
           </div>
-        </CardContent>
-      </CardEnhanced>
+        </CardEnhanced>
+      )}
 
-      {/* Schedule */}
-      <CardEnhanced variant="glass" padding="lg">
-        <CardHeader className="px-0 pt-0">
-          <CardTitle className={cn(elderlyMode && 'text-2xl')}>Schedule</CardTitle>
-        </CardHeader>
-        <CardContent className="px-0 pb-0 space-y-6">
-          <div className="space-y-2">
-            <Label className={cn('text-base', elderlyMode && 'text-lg')}>Frequency</Label>
-            <Select value={frequencyType} onValueChange={(v) => setFrequencyType(v as FrequencyType)}>
-              <SelectTrigger className={cn(elderlyMode && 'text-lg h-12')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {frequencyTypes.map((type) => (
-                  <SelectItem key={type.value} value={type.value}>
-                    {type.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+      {/* Step 2: Schedule */}
+      {currentStep === 'schedule' && (
+        <CardEnhanced variant="default" padding="md" className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="frequency-select">Frequency</Label>
+              <Select value={frequencyType} onValueChange={(v) => setFrequencyType(v as FrequencyType)}>
+                <SelectTrigger id="frequency-select" className="h-11 rounded-[10px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {frequencyTypes.map((type) => (
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <InputEnhanced
+              id="dosageAmount"
+              label="Amount per dose"
+              type="number"
+              min="1"
+              value={dosageAmount}
+              onChange={(e) => setDosageAmount(e.target.value)}
+            />
           </div>
 
           {frequencyType === 'CUSTOM_DAYS' && (
-            <div className="space-y-3">
-              <Label className={cn('text-base', elderlyMode && 'text-lg')}>Select Days</Label>
+            <div className="space-y-2">
+              <Label>Select days</Label>
               <div className="flex flex-wrap gap-2">
                 {daysOfWeek.map((day) => (
                   <Button
                     key={day.value}
                     type="button"
+                    size="sm"
                     variant={selectedDays.includes(day.value) ? 'default' : 'outline'}
                     onClick={() => toggleDay(day.value)}
-                    className={cn(
-                      'w-12 h-12',
-                      elderlyMode && 'w-16 h-16 text-lg'
-                    )}
                   >
                     {day.label}
                   </Button>
                 ))}
               </div>
+              {validationErrors.selectedDays && (
+                <p className="text-sm text-destructive flex items-center gap-1">
+                  <AlertCircle size={14} /> {validationErrors.selectedDays}
+                </p>
+              )}
             </div>
           )}
 
           {frequencyType === 'EVERY_X_DAYS' && (
             <InputEnhanced
               id="intervalDays"
-              label="Every X days"
+              label="Repeat every X days"
               type="number"
               min="2"
               value={intervalDays}
               onChange={(e) => setIntervalDays(e.target.value)}
-              placeholder="e.g., 2, 3, 7"
-              helperText="How many days between doses"
-              className={cn('w-32', elderlyMode && 'text-lg h-12')}
             />
           )}
 
-          <div className="space-y-3">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label className={cn('text-base', elderlyMode && 'text-lg')}>Times of Day</Label>
-              <ButtonEnhanced
+              <Label>Times of day</Label>
+              <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                leftIcon={<Plus size={16} />}
-                onClick={handleAddTime}
+                onClick={() => setTimesOfDay((prev) => [...prev, '12:00'])}
+                className="gap-1.5"
               >
-                Add Time
-              </ButtonEnhanced>
+                <Plus size={15} aria-hidden="true" />
+                Add time
+              </Button>
             </div>
             {validationErrors.timesOfDay && (
-              <p className="text-sm text-red-500 flex items-center gap-1">
-                <AlertCircle className="h-4 w-4" />
-                {validationErrors.timesOfDay}
+              <p className="text-sm text-destructive flex items-center gap-1">
+                <AlertCircle size={14} /> {validationErrors.timesOfDay}
               </p>
             )}
-            <div className="space-y-3">
+            <div className="space-y-2">
               {timesOfDay.map((time, index) => (
                 <div key={index} className="flex items-center gap-2">
                   <Input
                     type="time"
                     value={time}
-                    onChange={(e) => handleTimeChange(index, e.target.value)}
-                    className={cn('w-32', elderlyMode && 'text-lg h-12 w-40')}
+                    onChange={(e) =>
+                      setTimesOfDay((prev) =>
+                        prev.map((t, i) => (i === index ? e.target.value : t))
+                      )
+                    }
+                    className="w-40 tabular-nums"
                   />
                   {timesOfDay.length > 1 && (
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
-                      onClick={() => handleRemoveTime(index)}
+                      aria-label="Remove dose time"
+                      onClick={() => setTimesOfDay((prev) => prev.filter((_, i) => i !== index))}
                     >
-                      <Trash2 size={18} className="text-destructive" />
+                      <Trash2 size={16} className="text-destructive" />
                     </Button>
                   )}
                 </div>
@@ -475,39 +521,25 @@ export const MedicineForm = ({ existingMedicine, existingSchedule }: MedicineFor
             </div>
           </div>
 
-          <InputEnhanced
-            id="dosageAmount"
-            label="Amount per dose"
-            type="number"
-            min="1"
-            value={dosageAmount}
-            onChange={(e) => setDosageAmount(e.target.value)}
-            placeholder="e.g., 1, 2, 3"
-            helperText="Number of pills/doses to take"
-            className={cn('w-32', elderlyMode && 'text-lg h-12')}
-          />
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <InputEnhanced
               id="startDate"
-              label="Start Date"
+              label="Start date"
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className={cn(elderlyMode && 'text-lg h-12')}
             />
             <InputEnhanced
               id="endDate"
-              label="End Date (optional)"
+              label="End date (optional)"
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              helperText="Leave empty for ongoing medication"
-              className={cn(elderlyMode && 'text-lg h-12')}
+              helperText="Leave empty for ongoing medicine"
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <InputEnhanced
               id="maxDosePerIntake"
               label="Max per intake (optional)"
@@ -515,9 +547,6 @@ export const MedicineForm = ({ existingMedicine, existingSchedule }: MedicineFor
               min="1"
               value={maxDosePerIntake}
               onChange={(e) => setMaxDosePerIntake(e.target.value)}
-              placeholder="e.g., 2, 3"
-              helperText="Maximum doses per single intake"
-              className={cn('w-32', elderlyMode && 'text-lg h-12')}
             />
             <InputEnhanced
               id="maxDosePerDay"
@@ -526,24 +555,125 @@ export const MedicineForm = ({ existingMedicine, existingSchedule }: MedicineFor
               min="1"
               value={maxDosePerDay}
               onChange={(e) => setMaxDosePerDay(e.target.value)}
-              placeholder="e.g., 4, 6, 8"
-              helperText="Maximum doses per day"
-              className={cn('w-32', elderlyMode && 'text-lg h-12')}
             />
           </div>
-        </CardContent>
-      </CardEnhanced>
+        </CardEnhanced>
+      )}
 
-      <ButtonEnhanced
-        type="submit"
-        variant="primary"
-        size={elderlyMode ? 'xl' : 'lg'}
-        fullWidth
-        leftIcon={<Save size={elderlyMode ? 24 : 20} />}
-        isLoading={isSubmitting}
-      >
-        {existingMedicine ? 'Update Medicine' : 'Add Medicine'}
-      </ButtonEnhanced>
+      {/* Step 3: Stock */}
+      {currentStep === 'stock' && (
+        <CardEnhanced variant="default" padding="md" className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <InputEnhanced
+              id="stockCount"
+              label="Current stock"
+              type="number"
+              min="0"
+              value={stockCount}
+              onChange={(e) => setStockCount(e.target.value)}
+              helperText="How many units you have on hand"
+              error={validationErrors.stockCount}
+            />
+            <InputEnhanced
+              id="refillThreshold"
+              label="Refill alert threshold"
+              type="number"
+              min="0"
+              value={refillThreshold}
+              onChange={(e) => setRefillThreshold(e.target.value)}
+              helperText="Warn when stock reaches this number"
+              error={validationErrors.refillThreshold}
+            />
+          </div>
+
+          <div className="rounded-2xl border border-border bg-muted/40 p-4 text-sm">
+            <p className="font-medium text-foreground tabular-nums">
+              Estimated supply: {parsedStock} {form}
+              {parsedStock === 1 ? '' : 's'}
+              {estimatedDaysLeft !== null ? ` (about ${estimatedDaysLeft} day${estimatedDaysLeft === 1 ? '' : 's'})` : ''}
+            </p>
+            <p className="text-xs text-muted-foreground mt-1 tabular-nums">
+              Based on {dailyUnits} unit{dailyUnits === 1 ? '' : 's'} per day. Alert triggers at{' '}
+              {parsedThreshold} remaining.
+            </p>
+          </div>
+        </CardEnhanced>
+      )}
+
+      {/* Step 4: Review */}
+      {currentStep === 'review' && (
+        <CardEnhanced variant="default" padding="md" className="space-y-4">
+          <div className="flex items-center gap-3 pb-4 border-b border-border">
+            <PillTag color={colorTag} form={form} name={name || 'Medicine'} size="lg" />
+            <div>
+              <h2 className="text-lg font-bold">{name || 'Untitled medicine'}</h2>
+              {nickname && <p className="text-sm text-muted-foreground">{nickname}</p>}
+              <p className="text-sm text-muted-foreground capitalize">
+                {strength || '—'} · {form}
+              </p>
+            </div>
+          </div>
+
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div>
+              <dt className="text-muted-foreground">Frequency</dt>
+              <dd className="font-medium text-foreground mt-0.5">
+                {frequencyTypes.find((f) => f.value === frequencyType)?.label}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Times of day</dt>
+              <dd className="font-medium text-foreground mt-0.5 tabular-nums">
+                {timesOfDay.sort().join(', ')}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Dosage per intake</dt>
+              <dd className="font-medium text-foreground mt-0.5 tabular-nums">
+                {parsedDosage} {form}
+                {parsedDosage > 1 ? 's' : ''}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Stock & alert</dt>
+              <dd className="font-medium text-foreground mt-0.5 tabular-nums">
+                {parsedStock} left (alert at {parsedThreshold})
+              </dd>
+            </div>
+            {instructions && (
+              <div className="sm:col-span-2">
+                <dt className="text-muted-foreground">Instructions</dt>
+                <dd className="font-medium text-foreground mt-0.5">{instructions}</dd>
+              </div>
+            )}
+          </dl>
+        </CardEnhanced>
+      )}
+
+      {/* Navigation Buttons */}
+      <div className="flex items-center justify-between gap-3">
+        <Button type="button" variant="outline" onClick={goPrev} disabled={stepIndex === 0} className="gap-2">
+          <ArrowLeft size={16} aria-hidden="true" />
+          Previous
+        </Button>
+
+        {stepIndex < STEPS.length - 1 ? (
+          <Button type="button" onClick={goNext} className="gap-2">
+            Next
+            <ArrowRight size={16} aria-hidden="true" />
+          </Button>
+        ) : (
+          <ButtonEnhanced
+            type="submit"
+            variant="primary"
+            size="lg"
+            leftIcon={<Save size={18} aria-hidden="true" />}
+            isLoading={isSubmitting}
+          >
+            {existingMedicine ? 'Save changes' : 'Add medicine'}
+          </ButtonEnhanced>
+        )}
+      </div>
     </form>
   );
 };

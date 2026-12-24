@@ -1,13 +1,21 @@
-import { Link } from 'react-router-dom';
-import { Medicine, Schedule } from '@/types';
+import { Link, useNavigate } from 'react-router-dom';
+import type { Medicine, Schedule } from '@/types';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { PillTag } from '@/components/ui/PillTag';
+import { StatusBadge } from '@/components/ui/status-badge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { useStore } from '@/store/useStore';
-import { Clock, Package, AlertTriangle, ChevronRight, Pill, Calendar } from 'lucide-react';
-import { getNextDoseTime, getEstimatedDepletionDate } from '@/services/api';
-import { format, formatDistanceToNow, differenceInMinutes, isPast } from 'date-fns';
+import { Clock, Edit, MoreVertical, Trash2 } from 'lucide-react';
+import { getNextDoseTime } from '@/services/api';
+import { format, differenceInMinutes, isPast } from 'date-fns';
+import { toast } from 'sonner';
 
 interface MedicineCardProps {
   medicine: Medicine;
@@ -15,180 +23,159 @@ interface MedicineCardProps {
 }
 
 export const MedicineCard = ({ medicine, schedule }: MedicineCardProps) => {
-  const { elderlyMode } = useStore();
-  
+  const navigate = useNavigate();
+  const { deleteMedicine, deleteSchedule, elderlyMode } = useStore();
+
   const nextDose = schedule ? getNextDoseTime(schedule) : null;
-  const depletionDate = schedule ? getEstimatedDepletionDate(medicine, schedule) : null;
-  
-  const isLowStock = medicine.stockCount !== undefined && medicine.refillThreshold !== undefined && 
-                     medicine.stockCount <= medicine.refillThreshold && medicine.stockCount > 0;
-  const isOutOfStock = medicine.stockCount === 0;
-  
-  // Calculate if dose is due soon (< 30 minutes) or overdue
-  const isDueSoon = nextDose && differenceInMinutes(nextDose, new Date()) < 30 && differenceInMinutes(nextDose, new Date()) >= 0;
+  const stock = medicine.stockCount ?? 0;
+  const threshold = medicine.refillThreshold ?? 10;
+  const isOutOfStock = stock === 0;
+  const isLowStock = stock > 0 && stock <= threshold;
+
+  const isDueSoon =
+    nextDose &&
+    differenceInMinutes(nextDose, new Date()) < 30 &&
+    differenceInMinutes(nextDose, new Date()) >= 0;
   const isOverdue = nextDose && isPast(nextDose);
-  
-  // Calculate stock level percentage for progress bar
-  const stockPercentage = medicine.stockCount !== undefined && medicine.refillThreshold !== undefined
-    ? Math.min(100, (medicine.stockCount / (medicine.refillThreshold * 2)) * 100)
-    : 100;
+
+  const dosesPerDay = schedule
+    ? Math.max(0, schedule.timesOfDay.length * (schedule.dosageAmount || 1))
+    : 0;
+  const estimatedDays =
+    stock > 0 && dosesPerDay > 0 ? Math.floor(stock / dosesPerDay) : null;
+
+  // Transparent bar scale: explicitly measured against 2x refill alert threshold (minimum 10)
+  const scaleMax = Math.max(threshold * 2, stock, 1);
+  const stockPercent = Math.min(100, Math.round((stock / scaleMax) * 100));
+
+  const handleDelete = async () => {
+    if (!confirm(`Delete ${medicine.name}?`)) return;
+    try {
+      if (schedule) {
+        await deleteSchedule(schedule.id);
+      }
+      await deleteMedicine(medicine.id);
+      toast.success(`${medicine.name} deleted`);
+    } catch {
+      // Error toast shown by store
+    }
+  };
 
   return (
-    <Link to={`/medicines/${medicine.id}/edit`}>
-      <Card className={cn(
-        'shadow-soft hover:shadow-lg transition-all duration-200 cursor-pointer group relative overflow-hidden',
-        isOutOfStock && 'border-red-500/50',
-        isLowStock && 'border-yellow-500/50',
-        isDueSoon && 'border-cyan-500/50 animate-pulse-border',
-        isOverdue && 'border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.3)]'
-      )}>
-        {/* Pulsing border effect for doses due soon */}
-        {isDueSoon && (
-          <div className="absolute inset-0 border-2 border-cyan-500 rounded-lg animate-pulse pointer-events-none" />
-        )}
-        
-        <CardContent className={cn('p-4', elderlyMode && 'p-6')}>
-          <div className="flex items-start gap-4">
+    <Card
+      className={cn(
+        'h-full flex flex-col border transition-colors duration-150 hover:border-primary/40',
+        isOutOfStock
+          ? 'border-destructive/40'
+          : isLowStock
+          ? 'border-warning/40'
+          : 'border-border'
+      )}
+    >
+      <CardContent className={cn('p-4 flex flex-col gap-3 flex-1', elderlyMode && 'p-5')}>
+        {/* Top Row: Icon + Name + Menu */}
+        <div className="flex items-start justify-between gap-2">
+          <Link
+            to={`/medicines/${medicine.id}/edit`}
+            className="flex items-start gap-3 min-w-0 flex-1 group"
+          >
             <PillTag
               color={medicine.colorTag}
               form={medicine.form}
               name={medicine.name}
-              size={elderlyMode ? 'lg' : 'md'}
+              size="md"
             />
-            
-            <div className="flex-1 min-w-0">
-              {/* Medication name - prominently displayed at 20px bold */}
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex-1">
-                  <h3 className={cn(
-                    'font-bold text-xl text-white leading-tight',
-                    elderlyMode && 'text-2xl'
-                  )}>
-                    {medicine.nickname || medicine.name}
-                  </h3>
-                  {medicine.nickname && (
-                    <p className="text-sm text-gray-400 mt-1">{medicine.name}</p>
-                  )}
-                </div>
-                <ChevronRight 
-                  className="text-gray-400 group-hover:text-white transition-colors flex-shrink-0 ml-2" 
-                  size={20} 
-                />
-              </div>
-              
-              {/* Dosage and frequency with icons */}
-              <div className="space-y-2 mb-3">
-                <div className="flex items-center gap-2 text-gray-300">
-                  <Pill size={16} className="text-violet-400 flex-shrink-0" />
-                  <span className={cn('text-sm font-medium', elderlyMode && 'text-base')}>
-                    {medicine.strength}
-                  </span>
-                  <span className="text-gray-500">•</span>
-                  <span className={cn('text-sm', elderlyMode && 'text-base')}>
-                    {medicine.form}
-                  </span>
-                </div>
-                
-                {schedule && (
-                  <div className="flex items-center gap-2 text-gray-300">
-                    <Calendar size={16} className="text-magenta-400 flex-shrink-0" />
-                    <span className={cn('text-sm', elderlyMode && 'text-base')}>
-                      {schedule.timesOfDay.length}x daily
-                    </span>
-                  </div>
-                )}
-              </div>
-              
-              {/* Next dose time with status indicator */}
-              {schedule && nextDose && (
-                <div className={cn(
-                  'flex items-center gap-2 p-2 rounded-lg mb-3',
-                  isOverdue ? 'bg-red-500/20 border border-red-500/50' :
-                  isDueSoon ? 'bg-cyan-500/20 border border-cyan-500/50' :
-                  'bg-background-tertiary/50'
-                )}>
-                  <Clock size={16} className={cn(
-                    'flex-shrink-0',
-                    isOverdue ? 'text-red-400' :
-                    isDueSoon ? 'text-cyan-400' :
-                    'text-gray-400'
-                  )} />
-                  <div className="flex-1">
-                    <span className={cn(
-                      'text-sm font-medium',
-                      elderlyMode && 'text-base',
-                      isOverdue ? 'text-red-300' :
-                      isDueSoon ? 'text-cyan-300' :
-                      'text-gray-300'
-                    )}>
-                      {isOverdue ? 'Overdue: ' : 'Next dose: '}
-                      {format(nextDose, 'h:mm a')}
-                    </span>
-                  </div>
-                  {isOverdue && (
-                    <AlertTriangle size={16} className="text-red-400 flex-shrink-0" />
-                  )}
-                </div>
+            <div className="min-w-0">
+              <h3 className="text-base font-semibold text-foreground leading-snug truncate group-hover:text-primary transition-colors">
+                {medicine.name}
+              </h3>
+              {medicine.nickname && (
+                <p className="text-xs text-muted-foreground truncate">{medicine.nickname}</p>
               )}
-              
-              {/* Stock level with visual progress bar */}
-              {medicine.stockCount !== undefined && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Package size={14} className={cn(
-                        'flex-shrink-0',
-                        isOutOfStock ? 'text-red-400' :
-                        isLowStock ? 'text-yellow-400' :
-                        'text-gray-400'
-                      )} />
-                      <span className={cn(
-                        'text-sm',
-                        elderlyMode && 'text-base',
-                        isOutOfStock ? 'text-red-300 font-medium' :
-                        isLowStock ? 'text-yellow-300 font-medium' :
-                        'text-gray-300'
-                      )}>
-                        {medicine.stockCount} {medicine.form}s
-                      </span>
-                    </div>
-                    {(isLowStock || isOutOfStock) && (
-                      <Badge 
-                        variant="outline" 
-                        className={cn(
-                          'text-xs',
-                          isOutOfStock ? 'border-red-500 text-red-300' : 'border-yellow-500 text-yellow-300'
-                        )}
-                      >
-                        {isOutOfStock ? 'Out of stock' : 'Low stock'}
-                      </Badge>
-                    )}
-                  </div>
-                  
-                  {/* Visual progress bar for stock level */}
-                  <div className="w-full h-2 bg-gray-700 rounded-full overflow-hidden">
-                    <div 
-                      className={cn(
-                        'h-full transition-all duration-300 rounded-full',
-                        stockPercentage > 50 ? 'bg-green-500' :
-                        stockPercentage > 20 ? 'bg-yellow-500' :
-                        'bg-red-500'
-                      )}
-                      style={{ width: `${Math.max(5, stockPercentage)}%` }}
-                    />
-                  </div>
-                  
-                  {depletionDate && medicine.stockCount > 0 && (
-                    <p className="text-xs text-gray-500">
-                      Runs out {formatDistanceToNow(depletionDate, { addSuffix: true })}
-                    </p>
-                  )}
-                </div>
-              )}
+              <p className="text-xs text-muted-foreground capitalize mt-0.5 tabular-nums">
+                {medicine.strength} · {medicine.form}
+                {schedule ? ` · ${schedule.timesOfDay.length}x daily` : ''}
+              </p>
             </div>
+          </Link>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 shrink-0 -mr-1.5 -mt-1"
+                aria-label={`Actions for ${medicine.name}`}
+              >
+                <MoreVertical size={17} aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => navigate(`/medicines/${medicine.id}/edit`)}>
+                <Edit size={15} className="mr-2" aria-hidden="true" />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => void handleDelete()}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 size={15} className="mr-2" aria-hidden="true" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        {/* Next Dose */}
+        {schedule && nextDose && (
+          <div className="flex items-center justify-between gap-2 text-xs rounded-[10px] bg-muted/60 px-3 py-2">
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <Clock size={14} aria-hidden="true" />
+              <span>{isOverdue ? 'Overdue' : isDueSoon ? 'Due soon' : 'Next dose'}</span>
+            </span>
+            <span className="font-semibold text-foreground tabular-nums">
+              {format(nextDose, 'h:mm a')}
+            </span>
           </div>
-        </CardContent>
-      </Card>
-    </Link>
+        )}
+
+        {/* Stock Readout + Transparent Scale Bar */}
+        <div className="mt-auto space-y-1.5 pt-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-foreground tabular-nums">
+              {stock} left
+              {estimatedDays !== null ? `, about ${estimatedDays} day${estimatedDays === 1 ? '' : 's'}` : ''}
+            </span>
+            <StatusBadge
+              status={isOutOfStock ? 'out-of-stock' : isLowStock ? 'low-stock' : 'in-stock'}
+            />
+          </div>
+
+          <div
+            className="w-full h-2 rounded-full bg-muted overflow-hidden"
+            role="progressbar"
+            aria-valuenow={stock}
+            aria-valuemin={0}
+            aria-valuemax={scaleMax}
+            aria-label={`${medicine.name} stock: ${stock} remaining, refill alert at ${threshold}`}
+          >
+            <div
+              className={cn(
+                'h-full rounded-full transition-all duration-200',
+                isOutOfStock
+                  ? 'bg-destructive'
+                  : isLowStock
+                  ? 'bg-warning'
+                  : 'bg-success'
+              )}
+              style={{ width: `${stock > 0 ? Math.max(6, stockPercent) : 0}%` }}
+            />
+          </div>
+          <p className="text-[11px] text-muted-foreground tabular-nums">
+            Refill alert at {threshold} · scale max {scaleMax}
+          </p>
+        </div>
+      </CardContent>
+    </Card>
   );
 };

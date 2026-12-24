@@ -1,42 +1,74 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { TodayScheduleList } from '@/components/dashboard/TodayScheduleList';
 import { QuickStats } from '@/components/dashboard/QuickStats';
 import { useStore } from '@/store/useStore';
-import { ButtonEnhanced } from '@/components/ui/button-enhanced';
-import { CardEnhanced } from '@/components/ui/card-enhanced';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { cn } from '@/lib/utils';
-import { Plus, FileText, Pill, Calendar, AlertTriangle, Clock } from 'lucide-react';
+import { PillTag } from '@/components/ui/PillTag';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { SkeletonLoader } from '@/components/ui/loading-states';
 import { format } from 'date-fns';
+import {
+  Activity,
+  AlertCircle,
+  Calendar,
+  Check,
+  FileText,
+  Package,
+  Pill,
+  Plus,
+  RefreshCw,
+  SkipForward,
+  Users,
+  Video,
+  Volume2,
+} from 'lucide-react';
 import { getTodaysDoses } from '@/services/api';
+import { useVoiceReminder } from '@/hooks/useVoiceReminder';
 
 export const Dashboard = () => {
-  const { user, medicines, schedules, doseLogs, elderlyMode } = useStore();
+  const navigate = useNavigate();
+  const {
+    user,
+    medicines,
+    schedules,
+    doseLogs,
+    caregiverLinks,
+    isLoadingData,
+    refreshData,
+  } = useStore();
+  const { speakDoseReminder } = useVoiceReminder();
+
+  const [heroAction, setHeroAction] = useState<{
+    medicineId: string;
+    medicineName: string;
+    scheduledTime: string;
+    action: 'TAKEN' | 'SKIPPED';
+  } | null>(null);
 
   const greeting = () => {
-    try {
-      const hour = new Date().getHours();
-      const name = user?.name || 'there';
-      if (hour < 12) return `Good morning, ${name}`;
-      if (hour < 17) return `Good afternoon, ${name}`;
-      return `Good evening, ${name}`;
-    } catch (error) {
-      console.error('Error getting greeting:', error);
-      return `Hello, ${user?.name || 'there'}`;
-    }
+    const hour = new Date().getHours();
+    const name = user?.name?.split(' ')[0] || 'there';
+    if (hour < 12) return `Good morning, ${name}`;
+    if (hour < 17) return `Good afternoon, ${name}`;
+    return `Good evening, ${name}`;
   };
 
-  // Calculate missed doses
-  const todaysDoses = getTodaysDoses(medicines, schedules, doseLogs);
-  const missedDoses = todaysDoses.filter(d => d.status === 'MISSED');
-
-  // Safety check for user
   if (!user) {
     return (
       <Layout>
-        <div className="flex items-center justify-center min-h-[50vh]">
-          <p className="text-muted-foreground">Loading...</p>
+        <div className="space-y-4">
+          <SkeletonLoader className="h-10 w-64 rounded-lg" />
+          <SkeletonLoader className="h-36 w-full rounded-2xl" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <SkeletonLoader className="h-24 rounded-2xl" />
+            <SkeletonLoader className="h-24 rounded-2xl" />
+            <SkeletonLoader className="h-24 rounded-2xl" />
+            <SkeletonLoader className="h-24 rounded-2xl" />
+          </div>
         </div>
       </Layout>
     );
@@ -46,251 +78,278 @@ export const Dashboard = () => {
     return (
       <Layout>
         <div className="space-y-6">
-          <div>
-            <h1 className={cn('text-3xl font-bold text-white', elderlyMode && 'text-4xl')}>
-              {greeting()}
-            </h1>
-            <p className={cn('text-gray-400 mt-1', elderlyMode && 'text-lg')}>
-              <Calendar size={16} className="inline mr-1" />
-              {format(new Date(), 'EEEE, MMMM d, yyyy')}
-            </p>
-          </div>
-          <CardEnhanced variant="glass" padding="lg">
-            <div className="text-center">
-              <div className="w-16 h-16 bg-violet-600/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Plus size={32} className="text-violet-400" />
-              </div>
-              <h3 className={cn('text-lg font-semibold mb-2 text-white', elderlyMode && 'text-xl')}>
-                Link a Patient
-              </h3>
-              <p className={cn('text-gray-400 mb-4', elderlyMode && 'text-lg')}>
-                Enter an invite code from a patient to start monitoring their medication schedule.
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h1>{greeting()}</h1>
+              <p className="text-sm text-muted-foreground flex items-center gap-1.5 mt-1">
+                <Calendar size={15} aria-hidden="true" />
+                {format(new Date(), 'EEEE, MMMM d, yyyy')}
               </p>
-              <Link to="/caregiver">
-                <ButtonEnhanced variant="primary">Add Patient</ButtonEnhanced>
-              </Link>
             </div>
-          </CardEnhanced>
+            <Link to="/caregiver">
+              <Button className="gap-2">
+                <Users size={17} aria-hidden="true" />
+                Manage patients
+              </Button>
+            </Link>
+          </div>
+
+          <Card>
+            <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-accent text-primary flex items-center justify-center shrink-0">
+                  <Users size={24} aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold">
+                    {caregiverLinks.length === 0
+                      ? 'Link your first patient'
+                      : `${caregiverLinks.length} linked patient${caregiverLinks.length === 1 ? '' : 's'}`}
+                  </h2>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {caregiverLinks.length === 0
+                      ? 'Ask your patient for their 8-character invite code from Settings to view their schedule (read-only).'
+                      : 'Open Caregivers to review medicines, today’s doses, and 7-day adherence.'}
+                  </p>
+                </div>
+              </div>
+              <Link to="/caregiver">
+                <Button variant="outline">
+                  {caregiverLinks.length === 0 ? 'Link patient' : 'View patients'}
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
         </div>
       </Layout>
     );
   }
 
+  const todaysDoses = getTodaysDoses(medicines, schedules, doseLogs);
+  const missedDoses = todaysDoses.filter((d) => d.status === 'MISSED');
+  const nextPendingDose = todaysDoses.find((d) => d.status === 'PENDING') ?? missedDoses[0];
+
+  const quickActions = [
+    { to: '/chronic-diseases', label: 'Chronic diseases', icon: Activity },
+    { to: '/orders', label: 'Orders', icon: Package },
+    { to: '/video-consultation', label: 'Video consult', icon: Video },
+    { to: '/prescription-voice', label: 'Voice player', icon: Volume2 },
+  ];
+
   return (
     <Layout>
-      <div className="space-y-6 pb-4">
-        {/* Header with Personalized Greeting */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h1 className={cn('text-3xl font-bold text-white', elderlyMode && 'text-4xl')}>
-              {greeting()}
-            </h1>
-            <p className={cn('text-gray-400 mt-1', elderlyMode && 'text-lg')}>
-              <Calendar size={16} className="inline mr-1" />
+            <h1>{greeting()}</h1>
+            <p className="text-sm text-muted-foreground flex items-center gap-1.5 mt-1">
+              <Calendar size={15} aria-hidden="true" />
               {format(new Date(), 'EEEE, MMMM d, yyyy')}
             </p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-2">
             <Link to="/medicines/new">
-              <ButtonEnhanced 
-                variant="outline" 
-                size={elderlyMode ? 'lg' : 'md'}
-                leftIcon={<Plus size={elderlyMode ? 22 : 18} />}
-              >
-                Add Medicine
-              </ButtonEnhanced>
+              <Button variant="outline" className="gap-2">
+                <Plus size={16} aria-hidden="true" />
+                Add medicine
+              </Button>
             </Link>
             <Link to="/prescriptions/upload">
-              <ButtonEnhanced 
-                variant="primary"
-                size={elderlyMode ? 'lg' : 'md'}
-                leftIcon={<FileText size={elderlyMode ? 22 : 18} />}
-              >
-                Scan Prescription
-              </ButtonEnhanced>
+              <Button className="gap-2">
+                <FileText size={16} aria-hidden="true" />
+                Scan prescription
+              </Button>
             </Link>
           </div>
         </div>
 
-        {/* Missed Doses Alert Card */}
-        {missedDoses.length > 0 && (
-          <CardEnhanced 
-            variant="bordered" 
-            padding="md"
-            className="border-red-500/50 bg-red-500/10"
-          >
-            <div className="flex items-start gap-4">
-              <div className="p-3 rounded-lg bg-red-500/20">
-                <AlertTriangle className="text-red-500" size={elderlyMode ? 28 : 24} />
-              </div>
-              <div className="flex-1">
-                <h3 className={cn('font-semibold text-red-500 mb-1', elderlyMode && 'text-xl')}>
-                  {missedDoses.length} Missed {missedDoses.length === 1 ? 'Dose' : 'Doses'}
-                </h3>
-                <p className={cn('text-gray-300', elderlyMode && 'text-lg')}>
-                  You have missed medication doses that need attention. Please review and take them as soon as possible.
-                </p>
-              </div>
-              <Link to="#today-schedule">
-                <ButtonEnhanced 
-                  variant="danger" 
-                  size={elderlyMode ? 'lg' : 'md'}
-                >
-                  Review Now
-                </ButtonEnhanced>
-              </Link>
+        {/* Loading State */}
+        {isLoadingData && medicines.length === 0 ? (
+          <div className="space-y-4">
+            <SkeletonLoader className="h-32 w-full rounded-2xl" />
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <SkeletonLoader className="h-24 rounded-2xl" />
+              <SkeletonLoader className="h-24 rounded-2xl" />
+              <SkeletonLoader className="h-24 rounded-2xl" />
+              <SkeletonLoader className="h-24 rounded-2xl" />
             </div>
-          </CardEnhanced>
-        )}
-
-        {/* Quick Stats */}
-        <QuickStats />
-
-        {/* Quick Action Cards - Single column on mobile, 2 on tablet, 4 on desktop */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <CardEnhanced variant="glass" padding="md" hover>
-            <h3 className={cn('font-semibold mb-2 text-white', elderlyMode && 'text-lg')}>
-              Chronic Diseases
-            </h3>
-            <p className={cn('text-gray-400 mb-4', elderlyMode && 'text-base')}>
-              Manage chronic conditions and get personalized guidelines.
-            </p>
-            <Link to="/chronic-diseases">
-              <ButtonEnhanced variant="primary" fullWidth>
-                Manage Conditions
-              </ButtonEnhanced>
-            </Link>
-          </CardEnhanced>
-
-          <CardEnhanced variant="glass" padding="md" hover>
-            <h3 className={cn('font-semibold mb-2 text-white', elderlyMode && 'text-lg')}>
-              Orders & Store
-            </h3>
-            <p className={cn('text-gray-400 mb-4', elderlyMode && 'text-base')}>
-              Search vendors and quick-order medicines.
-            </p>
-            <Link to="/orders-store">
-              <ButtonEnhanced variant="primary" fullWidth>
-                Open Store
-              </ButtonEnhanced>
-            </Link>
-          </CardEnhanced>
-
-          <CardEnhanced variant="glass" padding="md" hover>
-            <h3 className={cn('font-semibold mb-2 text-white', elderlyMode && 'text-lg')}>
-              Video Consultation
-            </h3>
-            <p className={cn('text-gray-400 mb-4', elderlyMode && 'text-base')}>
-              Book appointments with doctors and join video consultations.
-            </p>
-            <Link to="/video-consultation">
-              <ButtonEnhanced variant="primary" fullWidth>
-                Find a Doctor
-              </ButtonEnhanced>
-            </Link>
-          </CardEnhanced>
-
-          <CardEnhanced variant="glass" padding="md" hover>
-            <h3 className={cn('font-semibold mb-2 text-white', elderlyMode && 'text-lg')}>
-              Prescription Voice
-            </h3>
-            <p className={cn('text-gray-400 mb-4', elderlyMode && 'text-base')}>
-              Play prescriptions aloud with custom verbosity.
-            </p>
-            <Link to="/prescription-voice">
-              <ButtonEnhanced variant="primary" fullWidth>
-                Open Voice Player
-              </ButtonEnhanced>
-            </Link>
-          </CardEnhanced>
-        </div>
-
-        {/* Today's Schedule - Prominent Section */}
-        <div id="today-schedule">
-          <CardEnhanced variant="glass" padding="lg">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="p-3 rounded-lg bg-violet-600/20">
-                <Pill className="text-violet-400" size={elderlyMode ? 32 : 24} />
+          </div>
+        ) : (
+          <>
+            {/* Compact Missed-Dose Notice */}
+            {missedDoses.length > 0 && (
+              <div
+                role="alert"
+                className="rounded-2xl border border-destructive/35 bg-destructive/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-2.5 text-sm">
+                  <AlertCircle size={18} className="text-destructive shrink-0" aria-hidden="true" />
+                  <span className="font-medium text-foreground tabular-nums">
+                    {missedDoses.length} missed dose{missedDoses.length === 1 ? '' : 's'} today
+                  </span>
+                </div>
+                <a href="#today-schedule">
+                  <Button variant="outline" size="sm" className="border-destructive/40 text-foreground">
+                    Review
+                  </Button>
+                </a>
               </div>
-              <div>
-                <h2 className={cn('text-2xl font-bold text-white', elderlyMode && 'text-3xl')}>
-                  Today's Schedule
-                </h2>
-                <p className={cn('text-gray-400', elderlyMode && 'text-lg')}>
-                  Your medication schedule for today
-                </p>
+            )}
+
+            {/* Next Dose Hero (above the fold) */}
+            {nextPendingDose ? (
+              <Card className="border-primary/35 bg-card">
+                <CardContent className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <PillTag
+                      color={nextPendingDose.medicine.colorTag}
+                      form={nextPendingDose.medicine.form}
+                      name={nextPendingDose.medicine.name}
+                      size="lg"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                          Next dose
+                        </span>
+                        <StatusBadge
+                          status={nextPendingDose.status === 'MISSED' ? 'missed' : 'due-soon'}
+                          label={nextPendingDose.status === 'MISSED' ? 'Overdue' : 'Scheduled'}
+                        />
+                      </div>
+                      <h2 className="text-xl font-bold text-foreground truncate">
+                        {nextPendingDose.medicine.nickname || nextPendingDose.medicine.name}
+                      </h2>
+                      <p className="text-sm text-muted-foreground tabular-nums mt-0.5">
+                        {format(new Date(`2000-01-01T${nextPendingDose.time}`), 'h:mm a')} ·{' '}
+                        {nextPendingDose.medicine.strength} ·{' '}
+                        {nextPendingDose.schedule.dosageAmount} {nextPendingDose.medicine.form}
+                        {nextPendingDose.schedule.dosageAmount > 1 ? 's' : ''}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Button
+                      onClick={() =>
+                        setHeroAction({
+                          medicineId: nextPendingDose.medicine.id,
+                          medicineName: nextPendingDose.medicine.name,
+                          scheduledTime: nextPendingDose.time,
+                          action: 'TAKEN',
+                        })
+                      }
+                      className="gap-1.5"
+                    >
+                      <Check size={17} aria-hidden="true" />
+                      Take
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        setHeroAction({
+                          medicineId: nextPendingDose.medicine.id,
+                          medicineName: nextPendingDose.medicine.name,
+                          scheduledTime: nextPendingDose.time,
+                          action: 'SKIPPED',
+                        })
+                      }
+                      className="gap-1.5"
+                    >
+                      <SkipForward size={17} aria-hidden="true" />
+                      Skip
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      onClick={() =>
+                        speakDoseReminder(
+                          nextPendingDose.medicine.name,
+                          nextPendingDose.medicine.strength,
+                          format(new Date(`2000-01-01T${nextPendingDose.time}`), 'h:mm a')
+                        )
+                      }
+                      className="gap-1.5"
+                    >
+                      <Volume2 size={17} aria-hidden="true" />
+                      <span>Speak</span>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : medicines.length > 0 ? (
+              <Card>
+                <CardContent className="p-5 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-success mb-1">
+                      All caught up
+                    </p>
+                    <h2 className="text-lg font-semibold">No pending doses right now</h2>
+                    <p className="text-sm text-muted-foreground">
+                      Check your timeline below or view past logs in History.
+                    </p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => void refreshData()} className="gap-1.5">
+                    <RefreshCw size={15} aria-hidden="true" />
+                    Refresh
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : null}
+
+            {/* Today's Timeline */}
+            <section id="today-schedule" aria-labelledby="timeline-heading" className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 id="timeline-heading">Today’s schedule</h2>
+                {todaysDoses.length > 0 && (
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {todaysDoses.filter((d) => d.status === 'TAKEN').length} of {todaysDoses.length} taken
+                  </span>
+                )}
               </div>
-            </div>
-            
-            {medicines.length === 0 ? (
-              <div className="space-y-6">
+
+              {medicines.length === 0 ? (
                 <EmptyState
-                  icon={<Pill size={32} />}
-                  title="Welcome to MedReminder Pro!"
-                  description="Get started by adding your first medicine. We'll help you track your medications, set reminders, and never miss a dose."
+                  icon={<Pill size={28} />}
+                  title="Add your first medicine"
+                  description="Track schedules, receive dose reminders, and monitor refills from one calm place."
                   action={{
-                    label: 'Add Your First Medicine',
-                    onClick: () => window.location.href = '/medicines/new',
-                    icon: <Plus size={18} />
+                    label: 'Add medicine',
+                    onClick: () => navigate('/medicines/new'),
+                    icon: <Plus size={16} />,
                   }}
                 />
-                
-                {/* Onboarding Tips - Single column on mobile, 3 on tablet/desktop */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-                  <CardEnhanced variant="glass" padding="md">
-                    <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-violet-600/20">
-                        <Pill className="text-violet-400" size={20} />
-                      </div>
-                      <div>
-                        <h4 className={cn('font-semibold text-white mb-1', elderlyMode && 'text-lg')}>
-                          Add Medicines
-                        </h4>
-                        <p className={cn('text-sm text-gray-400', elderlyMode && 'text-base')}>
-                          Start by adding your medications with dosage and schedule information.
-                        </p>
-                      </div>
-                    </div>
-                  </CardEnhanced>
+              ) : (
+                <TodayScheduleList
+                  externalSelectedDose={heroAction}
+                  onClearExternalDose={() => setHeroAction(null)}
+                />
+              )}
+            </section>
 
-                  <CardEnhanced variant="glass" padding="md">
-                    <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-cyan-600/20">
-                        <FileText className="text-cyan-400" size={20} />
-                      </div>
-                      <div>
-                        <h4 className={cn('font-semibold text-white mb-1', elderlyMode && 'text-lg')}>
-                          Scan Prescriptions
-                        </h4>
-                        <p className={cn('text-sm text-gray-400', elderlyMode && 'text-base')}>
-                          Upload prescription images to automatically extract medication details.
-                        </p>
-                      </div>
-                    </div>
-                  </CardEnhanced>
+            {/* Small Stats Row */}
+            <section aria-label="Medication statistics">
+              <QuickStats />
+            </section>
 
-                  <CardEnhanced variant="glass" padding="md">
-                    <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-magenta-600/20">
-                        <Clock className="text-magenta-400" size={20} />
-                      </div>
-                      <div>
-                        <h4 className={cn('font-semibold text-white mb-1', elderlyMode && 'text-lg')}>
-                          Get Reminders
-                        </h4>
-                        <p className={cn('text-sm text-gray-400', elderlyMode && 'text-base')}>
-                          Receive timely notifications to never miss a dose of your medications.
-                        </p>
-                      </div>
-                    </div>
-                  </CardEnhanced>
-                </div>
-              </div>
-            ) : (
-              <TodayScheduleList />
-            )}
-          </CardEnhanced>
-        </div>
+            {/* Compact Quick-Action Row */}
+            <section aria-label="Quick links" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {quickActions.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className="rounded-2xl border border-border bg-card px-4 py-3 flex items-center gap-2.5 text-sm font-medium text-foreground hover:border-primary/50 hover:bg-muted/40 transition-colors duration-150"
+                  >
+                    <Icon size={17} className="text-primary shrink-0" aria-hidden="true" />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </section>
+          </>
+        )}
       </div>
     </Layout>
   );
